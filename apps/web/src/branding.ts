@@ -41,3 +41,7 @@ export const RELEASE_CHANNEL =
 export const DESKTOP_DOWNLOAD_URL = "https://t3.codes/download";
 // Redirects to the App Store or Google Play to match the phone that opens it.
 export const MOBILE_APP_URL = "https://t3.codes/mobile";
+// Fork: stamped by vite.config.ts when the bundle is produced; either may be
+// empty when the build environment could not supply it.
+export const BUILD_COMMIT = import.meta.env.BUILD_COMMIT || "";
+export const BUILD_TIMESTAMP = import.meta.env.BUILD_TIMESTAMP || "";
