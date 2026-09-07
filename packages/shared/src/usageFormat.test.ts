@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import type { UsageSource } from "@t3tools/contracts/usage";
 
 import {
+  formatInstanceLabel,
   formatRelativeHourShort,
   formatTokens,
   makeWindow,
@@ -60,6 +61,41 @@ describe("token formatting", () => {
     expect(
       [2_665, 2_675, 10_350, 100_500, 10_350_000, 999_500, -10_350].map((n) => formatTokens(n)),
     ).toEqual(["2.67K", "2.68K", "10.4K", "101K", "10.4M", "1M", "-10.4K"]);
+  });
+});
+
+describe("formatInstanceLabel", () => {
+  it("shows the brand label for a provider's default instance", () => {
+    expect(
+      formatInstanceLabel({
+        instanceId: "claudeAgent",
+        displayName: null,
+        isDefaultInstance: true,
+        brandLabel: "Claude Code",
+      }),
+    ).toBe("Claude Code");
+  });
+
+  it("humanizes an added instance rather than repeating the brand label", () => {
+    expect(
+      formatInstanceLabel({
+        instanceId: "claudeAgent_work",
+        displayName: null,
+        isDefaultInstance: false,
+        brandLabel: "Claude Code",
+      }),
+    ).toBe("Claude Agent Work");
+  });
+
+  it("prefers the name the user configured", () => {
+    expect(
+      formatInstanceLabel({
+        instanceId: "claudeAgent_work",
+        displayName: "  Work account  ",
+        isDefaultInstance: false,
+        brandLabel: "Claude Code",
+      }),
+    ).toBe("Work account");
   });
 });
 

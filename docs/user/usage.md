@@ -4,6 +4,8 @@ Open **Usage** (`mod+u`) and enable **Show in Usage** for each provider you want
 
 Scanned history defaults to 92 days. Change `usageHistoryRetentionDays` in `userdata/settings.json`. Views cover up to 90 days.
 
+Each configured provider instance gets its own line, row, and column, so a personal and a work Claude Code are reported separately under the names and accent colors you gave them in Settings. Turning a provider off does not remove what it already spent.
+
 ## Read usage from the CLI
 
 Run these commands on the machine hosting your T3 Code server. Each prints one JSON object for the running local environment. Use `--base-dir /path/to/t3-home` or `T3CODE_HOME` to select another local server.
