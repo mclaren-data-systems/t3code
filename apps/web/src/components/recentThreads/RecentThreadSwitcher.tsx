@@ -359,6 +359,9 @@ function RecentThreadRow(props: {
   const thread = useQuietThreadShell(parseScopedThreadKey(threadKey));
   const gt = useGT();
   const localLastVisitedAt = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
+  const completionAcknowledgedAt = useUiStateStore(
+    (state) => state.threadLastCompletionAcknowledgedAtById[threadKey],
+  );
   if (thread === null || thread.archivedAt !== null) return null;
   const current = index === 0 && !view.open.covered;
   const selected = index === view.open.highlight;
@@ -369,6 +372,7 @@ function RecentThreadRow(props: {
     resolveThreadLastVisitedAt(thread.lastVisitedAt, localLastVisitedAt),
     threadWokeAt(thread, { now: view.now }),
     gt,
+    completionAcknowledgedAt,
   );
   const spoken = [
     thread.title,
