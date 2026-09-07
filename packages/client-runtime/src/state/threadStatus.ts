@@ -31,6 +31,8 @@ export type ThreadListStatusInput = Pick<
 
 export type ThreadUnseenCompletionInput = Pick<EnvironmentThreadShell, "latestRun"> & {
   readonly lastVisitedAt?: string | null | undefined;
+  /** When set, the completion counts as seen only once acknowledged, not on any visit. */
+  readonly completionAcknowledgedAt?: string | undefined;
 };
 
 export type ThreadListRowStatusInput = ThreadListStatusInput & ThreadUnseenCompletionInput;
@@ -43,10 +45,11 @@ export function hasUnseenCompletion(thread: ThreadUnseenCompletionInput): boolea
   }
   const completedAtMs = Date.parse(completedAt);
   if (Number.isNaN(completedAtMs)) return false;
-  if (!thread.lastVisitedAt) return false;
-  const lastVisitedAtMs = Date.parse(thread.lastVisitedAt);
-  if (Number.isNaN(lastVisitedAtMs)) return true;
-  return completedAtMs > lastVisitedAtMs;
+  const seenAt = thread.completionAcknowledgedAt ?? thread.lastVisitedAt;
+  if (!seenAt) return false;
+  const seenAtMs = Date.parse(seenAt);
+  if (Number.isNaN(seenAtMs)) return true;
+  return completedAtMs > seenAtMs;
 }
 
 export function resolveThreadListStatus(thread: ThreadListStatusInput): ThreadListStatus {

@@ -115,6 +115,27 @@ describe("withoutRemovedCheckout", () => {
   });
 });
 
+describe("hasUnseenCompletion", () => {
+  it("uses completion acknowledgement over last visit for the green dot", () => {
+    const latestRun = makeLatestRun();
+    // Acknowledged before completion: the dot persists even though the visit is later.
+    expect(
+      hasUnseenCompletion({
+        latestRun,
+        lastVisitedAt: "2026-03-09T10:06:00.000Z",
+        completionAcknowledgedAt: "2026-03-09T10:04:00.000Z",
+      }),
+    ).toBe(true);
+    expect(
+      hasUnseenCompletion({
+        latestRun,
+        lastVisitedAt: "2026-03-09T10:04:00.000Z",
+        completionAcknowledgedAt: "2026-03-09T10:06:00.000Z",
+      }),
+    ).toBe(false);
+  });
+});
+
 describe("resolveThreadStatusPill", () => {
   const baseThread = {
     hasActionableProposedPlan: false,
