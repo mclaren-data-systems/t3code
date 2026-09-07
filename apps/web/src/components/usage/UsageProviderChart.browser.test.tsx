@@ -1,5 +1,6 @@
 import "~/index.css";
 
+import { ProviderInstanceId } from "@t3tools/contracts";
 import { formatDayShort } from "@t3tools/shared/usageFormat";
 import { expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
@@ -7,11 +8,14 @@ import { page } from "vite-plus/test/browser";
 import { render } from "../../../test/render";
 import { UsageProviderChart } from "./UsageProviderChart";
 
+const CODEX = ProviderInstanceId.make("codex");
+
 const daily = Array.from({ length: 90 }, (_, index) => ({
   day: new Date(Date.UTC(2026, 7, index + 1)).toISOString().slice(0, 10),
   costUsd: index + 1,
   totalTokens: 0,
   byProvider: new Map([["codex" as const, { costUsd: index + 1, totalTokens: 0 }]]),
+  byInstance: new Map([[CODEX, { costUsd: index + 1, totalTokens: 0 }]]),
 }));
 
 function chart(length: number) {
@@ -19,7 +23,7 @@ function chart(length: number) {
   return (
     <div style={{ width: 960 }}>
       <UsageProviderChart
-        providers={["codex"]}
+        series={[{ instanceId: CODEX, provider: "codex", label: "Codex", color: "", totals: null }]}
         days={visible.map(({ day }) => day)}
         daily={visible}
         hours={[]}

@@ -1,6 +1,7 @@
 import { RegistryContext } from "@effect/atom-react";
 import {
   AuthDiagnosticsReadScope,
+  ProviderInstanceId,
   USAGE_CONTRACT_VERSION,
   UsageSummary,
   type UsageSummaryInput,
@@ -137,6 +138,7 @@ describe("UsageModelDialog", () => {
         model={{
           model: "claude-sonnet-4-5",
           provider: "claude",
+          instanceId: ProviderInstanceId.make("claudeAgent"),
           costUsd: 2,
           totalTokens: 1_000_000,
           tokens: {
