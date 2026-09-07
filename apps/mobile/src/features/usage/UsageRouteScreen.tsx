@@ -14,6 +14,7 @@ import {
   isModelCostUnknown,
   splitOutputTokens,
   type DailyTotals,
+  type InstanceTotals,
   type MergedUsage,
 } from "@t3tools/shared/usageMerge";
 import {
@@ -65,8 +66,9 @@ import type { UsageChartMetric } from "./usageChartData";
 import {
   PROVIDER_LABEL,
   PROVIDER_ORDER,
-  useProviderColors,
   useUsageMixColors,
+  useUsageSeries,
+  type UsageSeries,
 } from "./usageProviders";
 
 type UsageView = UsageChartMetric | "limits";
@@ -199,8 +201,12 @@ function UsageScreen(props: {
         costUsd: hour.costUsd,
         totalTokens: hour.totalTokens,
         byProvider: hour.byProvider,
+        byInstance: hour.byInstance,
       }))
     : merged.daily;
+  // One band and one row per configured provider instance, so two Claude
+  // accounts read as two rather than one merged one.
+  const series = useUsageSeries(merged.instances);
 
   const [refreshingUsage, setRefreshingUsage] = useState(false);
   const refreshingRef = useRef(false);
@@ -247,6 +253,7 @@ function UsageScreen(props: {
     sinceDay: window.sinceDay,
     untilDay: window.untilDay,
     isPast24Hours,
+    series,
     timeZone: window.timeZone,
   };
 
@@ -420,7 +427,11 @@ function UsageScreen(props: {
                           <View className="flex-row gap-6">
                             <View className="w-72 gap-4 rounded-[24px] border-continuous bg-grouped-card p-4">
                               <UsageSummary merged={merged} metric={metric} />
-                              <UsageRows entries={merged.providers} metric={metric} />
+                              <UsageRows
+                                entries={merged.instances}
+                                series={series}
+                                metric={metric}
+                              />
                             </View>
                             <View className="min-w-0 flex-1">
                               <ChartCard
@@ -453,6 +464,7 @@ function UsageScreen(props: {
                             <View className="p-4">
                               <UsageRows
                                 entries={merged.models}
+                                series={series}
                                 metric={metric}
                                 columns={wide ? 2 : 1}
                               />
@@ -520,6 +532,7 @@ function ChartCard(props: {
   readonly sinceDay: string;
   readonly untilDay: string;
   readonly isPast24Hours: boolean;
+  readonly series: readonly UsageSeries[];
   readonly timeZone: string;
   readonly height: number;
   /** Replaces the summary when it sits beside the chart. */
@@ -533,7 +546,13 @@ function ChartCard(props: {
   const [fillHeight, setFillHeight] = useState(0);
   const height = props.fill ? Math.max(fillHeight, props.height) : props.height;
   const chart = hasActivity ? (
-    <UsageDailyChart days={props.days} daily={props.daily} metric={metric} height={height} />
+    <UsageDailyChart
+      days={props.days}
+      daily={props.daily}
+      metric={metric}
+      height={height}
+      series={props.series}
+    />
   ) : (
     <View style={{ height }} className="items-center justify-center">
       <Text className="text-base text-foreground-muted">
@@ -577,7 +596,9 @@ function ChartCard(props: {
             : usageAxisDayLabel(props.untilDay, locale)}
         </Text>
       </View>
-      {props.title ? null : <UsageRows entries={merged.providers} metric={metric} />}
+      {props.title ? null : (
+        <UsageRows entries={merged.instances} series={props.series} metric={metric} />
+      )}
     </View>
   );
 }
@@ -635,18 +656,25 @@ function UsageSummary({
 
 function UsageRows({
   entries,
+  series,
   metric,
   columns = 1,
 }: {
-  readonly entries: MergedUsage["providers"] | MergedUsage["models"];
+  readonly entries: readonly InstanceTotals[] | MergedUsage["models"];
+  readonly series: readonly UsageSeries[];
   readonly metric: UsageChartMetric;
   readonly columns?: 1 | 2;
 }) {
-  const colors = useProviderColors();
   const gt = useGT();
   const m = useMessages();
   const locale = useFormattingLocale();
   if (entries.length === 0) return null;
+  const byInstance = new Map(series.map((entry) => [entry.instanceId, entry]));
+  // A model row names its instance only when its provider has more than one.
+  const providerCounts = new Map<UsageProviderKind, number>();
+  for (const entry of series) {
+    providerCounts.set(entry.provider, (providerCounts.get(entry.provider) ?? 0) + 1);
+  }
   const cost = metric === "cost";
   // Hermes lacks toSorted.
   const ordered = [...entries].sort((a, b) =>
@@ -659,6 +687,8 @@ function UsageRows({
       {ordered.map((entry, index) => {
         const { provider } = entry;
         const model = "model" in entry;
+        const instance = byInstance.get(entry.instanceId);
+        const instanceLabel = instance?.label ?? PROVIDER_LABEL[provider];
         const unpriced = model && isModelCostUnknown(entry);
         const amount = unpriced
           ? gt({ context: "model with no known price" })`Unpriced`
@@ -668,8 +698,12 @@ function UsageRows({
           cost && unpriced
             ? null
             : formatPercent(cost ? entry.costShare : entry.tokenShare, undefined, locale);
-        const name = model ? entry.model : PROVIDER_LABEL[provider];
-        const detail = model ? PROVIDER_LABEL[provider] : sessionLabel(entry.sessions, locale, m);
+        const name = model ? entry.model : instanceLabel;
+        const detail = model
+          ? (providerCounts.get(provider) ?? 0) > 1
+            ? instanceLabel
+            : PROVIDER_LABEL[provider]
+          : sessionLabel(entry.sessions, locale, m);
         const spokenTokens = tokenLabel(
           entry.totalTokens,
           formatCount(entry.totalTokens, locale),
@@ -677,7 +711,7 @@ function UsageRows({
         );
         return (
           <View
-            key={model ? `${provider}:${entry.model}` : provider}
+            key={model ? `${entry.instanceId}:${entry.model}` : entry.instanceId}
             accessible
             accessibilityLabel={[
               name,
@@ -702,7 +736,7 @@ function UsageRows({
                 {model ? null : (
                   <View
                     className="size-2 rounded-full"
-                    style={{ backgroundColor: colors[provider] }}
+                    style={{ backgroundColor: instance?.color }}
                   />
                 )}
                 <Text className="shrink text-sm tabular-nums text-foreground-muted">
