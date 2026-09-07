@@ -17,7 +17,8 @@ function day(
     costUsd: entries.reduce((sum, [, entry]) => sum + entry.costUsd, 0),
     totalTokens: entries.reduce((sum, [, entry]) => sum + entry.totalTokens, 0),
     byProvider: new Map(entries),
-  } as DailyTotals;
+    byInstance: new Map(),
+  };
 }
 
 describe("buildChartBars", () => {

@@ -42,10 +42,12 @@ import { BUILT_IN_USAGE_DRIVERS, type BuiltInUsageReadersEnv } from "../provider
 import type { ProviderDriver } from "@t3tools/provider-core/server/driver";
 import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
-import type {
-  ProviderUsageInstance,
-  TranscriptUsageFormat,
-  UsageRecord,
+import {
+  type ProviderUsageInstance,
+  type TranscriptUsageFormat,
+  type UsageRecord,
+  type ProviderUsageSourceInstance,
+  usageSourceInstance,
 } from "@t3tools/provider-core/server/usage";
 import { grokUsageFormat } from "./grokTranscriptUsage.ts";
 import {
@@ -131,6 +133,8 @@ interface TranscriptSource {
   readonly volumeId: string;
   readonly physicalSourceId?: string;
   readonly fileName?: string;
+  /** The configured instance this directory reports under. */
+  readonly instance: ProviderUsageSourceInstance;
 }
 
 const RatesCacheFile = Schema.Struct({
@@ -684,15 +688,19 @@ export const make = Effect.gen(function* () {
     settings: ServerSettingsValue,
     access: "allowed" | "unasked" = "allowed",
   ) {
-    const entries = Object.entries(settings.providerInstances).filter(
-      ([, instance]) => instance.driver === driver.driverKind,
-    );
+    // The default slot scans first so a custom instance sharing its directory
+    // reports usage under the id a single-account setup already shows.
     const defaultId = defaultInstanceIdForDriver(driver.driverKind);
+    const entries = Object.entries(settings.providerInstances)
+      .filter(([, instance]) => instance.driver === driver.driverKind)
+      .sort(([left], [right]) =>
+        left === defaultId ? -1 : right === defaultId ? 1 : left.localeCompare(right),
+      );
     if (
       driver.metadata.hasDefaultInstance !== false &&
       !Object.hasOwn(settings.providerInstances, defaultId)
     ) {
-      entries.push([defaultId, { driver: driver.driverKind }]);
+      entries.unshift([defaultId, { driver: driver.driverKind }]);
     }
     const decodeConfig = Schema.decodeUnknownOption(driver.configSchema);
     return yield* Effect.forEach(
@@ -706,6 +714,8 @@ export const make = Effect.gen(function* () {
       Effect.fnUntraced(function* ([id, instance]) {
         const instanceConfig: ProviderUsageInstance<Config> = {
           instanceId: ProviderInstanceId.make(id),
+          ...(instance.displayName ? { displayName: instance.displayName } : {}),
+          ...(instance.accentColor ? { accentColor: instance.accentColor } : {}),
           config: Option.getOrUndefined(decodeConfig(instance.config ?? {})),
           environment: yield* mergeProviderInstanceEnvironment(
             instance.environment,
@@ -756,7 +766,10 @@ export const make = Effect.gen(function* () {
       Effect.gen(function* () {
         const directories = yield* Effect.forEach(
           yield* usageInstances(driver, settings),
-          (instance) => reader.directories(instance, { awaitRefresh }),
+          (instance) =>
+            Effect.map(reader.directories(instance, { awaitRefresh }), (entries) =>
+              entries.map((entry) => ({ ...entry, instance: usageSourceInstance(instance) })),
+            ),
         );
         return {
           provider: reader.provider,
@@ -767,13 +780,13 @@ export const make = Effect.gen(function* () {
     );
     // The retired ACP driver still has transcripts on disk. Honor existing usage grants.
     const grokDirectories = yield* Effect.forEach(
-      Object.values(settings.providerInstances).filter(
-        (instance) =>
+      Object.entries(settings.providerInstances).filter(
+        ([, instance]) =>
           instance.driver === "grok" &&
           instance.usageAccess === "allowed" &&
           grokInstanceEnabled(instance),
       ),
-      (instance) =>
+      ([instanceId, instance]) =>
         Effect.gen(function* () {
           const environment = yield* mergeProviderInstanceEnvironment(
             instance.environment?.filter(({ name }) => name.toUpperCase() === "GROK_HOME"),
@@ -786,17 +799,22 @@ export const make = Effect.gen(function* () {
               "sessions",
             ),
             fileName: "updates.jsonl",
+            instance: {
+              instanceId: ProviderInstanceId.make(instanceId),
+              ...(instance.displayName ? { displayName: instance.displayName } : {}),
+              ...(instance.accentColor ? { accentColor: instance.accentColor } : {}),
+            },
           };
         }),
     );
     sources.push({ provider: "grok", format: grokUsageFormat, directories: grokDirectories });
     for (const { provider, format, directories } of sources) {
-      for (const { dir: directory, fileName, refreshing } of directories) {
+      for (const { dir: directory, fileName, refreshing, instance } of directories) {
         if (refreshing) {
           const key = `${provider}\0${directory}`;
           if (seen.has(key)) continue;
           seen.add(key);
-          pending.push({ provider, dir: directory, volumeId: "", files: [], refreshing });
+          pending.push({ provider, dir: directory, volumeId: "", instance, files: [], refreshing });
           continue;
         }
         const sourceKey = provider + "\0" + directory;
@@ -840,6 +858,7 @@ export const make = Effect.gen(function* () {
           dir,
           volumeId,
           ...(sourceId === undefined ? {} : { physicalSourceId: sourceId }),
+          instance,
           ...(fileName === undefined ? {} : { fileName }),
         });
       }
@@ -1358,6 +1377,8 @@ export const make = Effect.gen(function* () {
     readonly dir: string;
     readonly volumeId: string;
     readonly physicalSourceId?: string;
+    /** The configured instance this source reports under, when scanned for one. */
+    readonly instance?: ProviderUsageSourceInstance;
     readonly hostId?: string;
     readonly status?: UsageSource["status"];
     readonly message?: string;
@@ -1372,11 +1393,12 @@ export const make = Effect.gen(function* () {
     windowStartMs: number,
     fromMemory: boolean,
   ) {
-    const { provider, format, dir, volumeId, physicalSourceId, fileName } = source;
+    const { provider, format, dir, volumeId, physicalSourceId, fileName, instance } = source;
     const identity = {
       provider,
       dir,
       volumeId,
+      instance,
       ...(physicalSourceId === undefined ? {} : { physicalSourceId }),
     };
     const exists = yield* fileSystem
@@ -2090,6 +2112,7 @@ export const make = Effect.gen(function* () {
         message,
         refreshing,
         hostId: sourceHostId,
+        instance,
       },
     ] of scannedDirs.entries()) {
       let scannedFiles = 0;
@@ -2195,6 +2218,7 @@ export const make = Effect.gen(function* () {
           volumeId,
           ...(physicalSourceId === undefined ? {} : { physicalSourceId }),
         },
+        ...instance,
         status:
           files === null && scannedFiles === 0
             ? "missing"

@@ -1,10 +1,12 @@
 import { type AntigravitySettings, ProviderInstanceId, UsageReadError } from "@t3tools/contracts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
-import type {
-  ProviderUsageInstance,
-  ProviderUsageReader,
-  ProviderUsageScan,
+import {
+  type ProviderUsageInstance,
+  type ProviderUsageReader,
+  type ProviderUsageScan,
+  type ProviderUsageSourceInstance,
+  usageSourceInstance,
 } from "@t3tools/provider-core/server/usage";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -185,6 +187,7 @@ const make = Effect.gen(function* () {
       readonly existingDirs: ReadonlySet<string>;
     },
     markRefreshing: boolean,
+    instanceByDir: ReadonlyMap<string, ProviderUsageSourceInstance>,
   ): ProviderUsageScan[] => {
     const scanned: ProviderUsageScan[] = [];
     for (const dir of dirs) {
@@ -196,8 +199,10 @@ const make = Effect.gen(function* () {
         !exists && !failed ? null : result.files.filter((file) => file.root === dir);
       const hasRecords =
         filesForDir !== null && filesForDir.some((file) => file.records.length > 0);
+      const instance = instanceByDir.get(dir);
       scanned.push({
         dir,
+        ...(instance ? { instance } : {}),
         files: filesForDir,
         status: failed ? "partial" : "ok",
         ...(failed ? { message: "Some Antigravity history could not be read." } : {}),
@@ -217,10 +222,20 @@ const make = Effect.gen(function* () {
     // No allowed instance means nothing to count, not even T3's own Antigravity profiles.
     if (instances.length === 0) return [];
     yield* ensureLoaded;
+    // A root belongs to the instance whose environment named it; instances
+    // sharing a root collapse onto the first in scan order (default slot first).
     const roots: Array<string> = [];
-    for (const instance of instances) roots.push(...(yield* dataRoots(instance.environment)));
-    for (const { instanceId } of instances) {
-      roots.push(path.join(yield* profileDirectory(instanceId), "antigravity-acp"));
+    const instanceByRoot = new Map<string, ProviderUsageSourceInstance>();
+    for (const instance of instances) {
+      for (const root of yield* dataRoots(instance.environment)) {
+        roots.push(root);
+        if (!instanceByRoot.has(root)) instanceByRoot.set(root, usageSourceInstance(instance));
+      }
+    }
+    for (const instance of instances) {
+      const root = path.join(yield* profileDirectory(instance.instanceId), "antigravity-acp");
+      roots.push(root);
+      instanceByRoot.set(root, usageSourceInstance(instance));
     }
     const unreadProfiles = new Set<string>();
     for (const instanceId of unreadInstanceIds)
@@ -235,6 +250,7 @@ const make = Effect.gen(function* () {
       if (!unreadProfiles.has(profileDir)) roots.push(path.join(profileDir, "antigravity-acp"));
     }
     const conversationDirs = new Set<string>();
+    const instanceByDir = new Map<string, ProviderUsageSourceInstance>();
     for (const root of roots) {
       const resolvedRoot = yield* fileSystem.realPath(root).pipe(Effect.orElseSucceed(() => root));
       const nested = path.join(resolvedRoot, "conversations");
@@ -243,7 +259,11 @@ const make = Effect.gen(function* () {
         .pipe(Effect.catchCause(() => Effect.succeed(false))))
         ? nested
         : resolvedRoot;
-      conversationDirs.add(yield* fileSystem.realPath(dir).pipe(Effect.orElseSucceed(() => dir)));
+      const canonical = yield* fileSystem.realPath(dir).pipe(Effect.orElseSucceed(() => dir));
+      if (conversationDirs.has(canonical)) continue;
+      conversationDirs.add(canonical);
+      const instance = instanceByRoot.get(root);
+      if (instance) instanceByDir.set(canonical, instance);
     }
     const dirs = [...conversationDirs];
     const rootsKey = dirs.join("\0");
@@ -253,7 +273,7 @@ const make = Effect.gen(function* () {
         Effect.provideService(Path.Path, path),
       );
       if (cachedResult.files.some((file) => file.records.length > 0)) {
-        return buildScanned(dirs, cachedResult, true);
+        return buildScanned(dirs, cachedResult, true, instanceByDir);
       }
     }
 
@@ -268,7 +288,7 @@ const make = Effect.gen(function* () {
       const cachedResult = yield* readAntigravityUsageFromCache(dirs, windowStartMs, cache).pipe(
         Effect.provideService(Path.Path, path),
       );
-      return buildScanned(dirs, cachedResult, false);
+      return buildScanned(dirs, cachedResult, false, instanceByDir);
     }
 
     return yield* scanLock.withPermit(
@@ -286,7 +306,7 @@ const make = Effect.gen(function* () {
             windowStartMs,
             cache,
           ).pipe(Effect.provideService(Path.Path, path));
-          return buildScanned(dirs, cachedResult, false);
+          return buildScanned(dirs, cachedResult, false, instanceByDir);
         }
         const result = yield* readAntigravityUsage(dirs, windowStartMs, cache).pipe(
           Effect.provideService(FileSystem.FileSystem, fileSystem),
@@ -295,7 +315,7 @@ const make = Effect.gen(function* () {
         // Never mark a partial scan fresh; a transient DB lock must retry on the next read.
         cache.lastScannedAtMs = result.errors.length === 0 ? yield* Clock.currentTimeMillis : 0;
         if (cache.dirty) yield* schedulePersist;
-        return buildScanned(dirs, result, false);
+        return buildScanned(dirs, result, false, instanceByDir);
       }),
     );
   });
