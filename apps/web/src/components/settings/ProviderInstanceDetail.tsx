@@ -279,6 +279,18 @@ export function ProviderInstanceDetail({
   const urlAuthAction = provider?.auth.action;
   const email = provider?.auth.email?.trim();
 
+  const configDirectory = provider?.configDirectory;
+  // A home path that resolves somewhere unexpected is the usual cause of a
+  // provider that is installed but cannot authenticate, so the hint only turns
+  // into a warning once auth has actually failed. An absent credentials file is
+  // not proof on its own: some platforms keep credentials in an OS keystore.
+  const configDirectoryFailedAuth = provider?.auth.status === "unauthenticated";
+  const configDirectoryHint = !configDirectoryFailedAuth
+    ? gt`The path this instance hands to its CLI. A leading ~ is expanded here; your shell may not expand it the same way.`
+    : configDirectory?.credentialsFound
+      ? gt`This instance is not logged in, even though this directory holds a credentials file.`
+      : gt`This instance is not logged in and no credentials file was found here. Point your shell at this exact path and log in.`;
+
   const managedPolicy = useManagedPolicy(environmentId);
   const instanceLocks = managedInstanceLocks(managedPolicy, instance.driver, m);
   const enableDenial = managedProviderEnableDenial(managedPolicy, instance.driver);
@@ -671,6 +683,23 @@ export function ProviderInstanceDetail({
               }
             />
           ))}
+        {configDirectory ? (
+          <SettingsRow
+            title={gt`Resolved config directory`}
+            description={
+              <span className={configDirectoryFailedAuth ? "text-warning" : undefined}>
+                {configDirectoryHint}
+              </span>
+            }
+          >
+            <code
+              dir="ltr"
+              className="block rounded-md bg-muted/40 px-2 py-1.5 font-mono text-2xs break-all text-foreground"
+            >
+              {configDirectory.path}
+            </code>
+          </SettingsRow>
+        ) : null}
         <div inert={instanceLocks?.wholeEnvironment}>
           {instanceLocks?.wholeEnvironment ? (
             <div className="px-3 pt-3 sm:px-4">

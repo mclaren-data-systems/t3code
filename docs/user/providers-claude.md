@@ -16,6 +16,7 @@ Add a second Claude instance with **Add provider** in **Settings → Providers**
 - Existing threads can switch between Claude instances. The Claude session resumes when both instances use the same config directory or link to the same `projects` folder. Otherwise a new session starts with the thread's history handed over.
 - Put API keys and endpoint overrides in **Environment variables** (not **Launch arguments**).
 - Paths in `--settings` and `--append-system-prompt-file` expand `~` to the server's home directory; other relative paths resolve from the thread's workspace.
+- If an instance is not signed in, open it and check **Launch settings → Resolved config directory**: that is the exact path T3 Code hands to Claude Code, and the one to log in against. On Windows, write it out in full when logging in (`$env:CLAUDE_CONFIG_DIR = "$HOME\.claude_personal"`): PowerShell does not expand `~` inside a quoted string, so the login lands in a folder literally named `~`.
 
 ## Compact long conversations
 
