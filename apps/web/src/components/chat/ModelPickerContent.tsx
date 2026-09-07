@@ -28,6 +28,7 @@ import {
 } from "react";
 import { ChevronRightIcon } from "lucide-react";
 import { ModelListRow } from "./ModelListRow";
+import { SubscriptionUsageSection } from "./SubscriptionUsageMeters";
 import { ModelPickerSidebar } from "./ModelPickerSidebar";
 import { useProviderWorkspaceSnapshotRefresh } from "./useProviderWorkspaceSnapshotRefresh";
 import { getProviderStatusMessage, hasProviderSetup } from "./ProviderStatusBanner";
@@ -983,6 +984,12 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     announce(gt`Model: ${{ name: name ?? selectedSlug }}`, "model-picker");
   };
 
+  const selectedInstanceUsageLimits =
+    selectedInstanceId === "favorites"
+      ? undefined
+      : props.instanceEntries.find((entry) => entry.instanceId === selectedInstanceId)?.snapshot
+          .usageLimits;
+
   return (
     // One provider, so moving between provider icons does not repeat the hover delay.
     <TooltipProvider>
@@ -1304,6 +1311,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               onOpenProviderSetup={onOpenProviderSetup}
             />
             {props.listFooter}
+            {/* Mounted on open, not while the closed picker is prepared, so it reads the clock then. */}
+            {props.preparing ? null : (
+              <SubscriptionUsageSection limits={selectedInstanceUsageLimits} />
+            )}
           </div>
         </Combobox>
       </div>

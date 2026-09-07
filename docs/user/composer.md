@@ -25,6 +25,10 @@ Find queued messages below the conversation or above the mobile composer. **Edit
 
 After a stop or restart, choose **Resume** in an empty composer to release paused messages. Mobile queues offline and resumes uploads on reconnect.
 
+## Subscription usage
+
+The bottom of the model picker shows how much of each plan window is left for the provider selected in the rail, and when it resets, so you can see which account has room before you pick one. Providers that report no plan limits (API keys, Amazon Bedrock, Google Vertex) show nothing, and a figure too old to trust disappears rather than going stale. **Usage → Limits** pools the same windows across accounts.
+
 ## Prompt stash
 
 On web and desktop, `Cmd/Ctrl+S` stashes a draft after uploads finish. Press it in an empty composer to restore. Uploaded files require the original environment and expire after 24 hours. Choose **Attach again** if needed. Use Up and Down in an empty composer to recall sent prompts.
