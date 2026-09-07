@@ -903,6 +903,7 @@ type ThreadStatusInput = Pick<
         "pendingRuntimeRequest" | "latestRunQuiet" | "lastResultAt" | "latestRunPermissionDenied"
       >
     | undefined;
+  completionAcknowledgedAt?: string | undefined;
 };
 
 // Read at event time: subscribing Sidebar to terminal or modifier state re-renders every row.

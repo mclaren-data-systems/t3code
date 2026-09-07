@@ -36,6 +36,8 @@ export type ThreadUnseenCompletionInput = Pick<EnvironmentThreadShell, "latestRu
   readonly source?:
     | Pick<EnvironmentThreadShell["source"], "latestRunQuiet" | "lastResultAt">
     | undefined;
+  /** When set, the completion counts as seen only once acknowledged, not on any visit. */
+  readonly completionAcknowledgedAt?: string | undefined;
 };
 
 export type ThreadListRowStatusInput = ThreadListStatusInput &
@@ -52,10 +54,11 @@ export function hasUnseenCompletion(thread: ThreadUnseenCompletionInput): boolea
   if (thread.latestRun?.status === "interrupted" || thread.latestRun?.status === "cancelled") {
     return false;
   }
-  if (!thread.lastVisitedAt) return false;
-  const lastVisitedAtMs = Date.parse(thread.lastVisitedAt);
-  if (Number.isNaN(lastVisitedAtMs)) return true;
-  return completedAtMs > lastVisitedAtMs;
+  const seenAt = thread.completionAcknowledgedAt ?? thread.lastVisitedAt;
+  if (!seenAt) return false;
+  const seenAtMs = Date.parse(seenAt);
+  if (Number.isNaN(seenAtMs)) return true;
+  return completedAtMs > seenAtMs;
 }
 
 /** Input with no question to answer: the agent waits on work only the user can finish. */
