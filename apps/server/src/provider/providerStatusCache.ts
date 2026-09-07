@@ -97,6 +97,12 @@ export const hydrateCachedProvider = (input: {
     // Not from a probe of this run. An older build can have saved it without an endpoint marker,
     // so analytics does not trust its model names. The first probe replaces it.
     modelsIncomplete: true,
+    // Travels with `auth`: both describe the same cached probe, and a config
+    // directory reported without the auth state it explains reads as noise.
+    // Absent in caches written before the field existed, hence the guard.
+    ...(input.cachedProvider.configDirectory
+      ? { configDirectory: input.cachedProvider.configDirectory }
+      : {}),
   };
 
   return input.cachedProvider.message
