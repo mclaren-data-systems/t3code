@@ -56,6 +56,9 @@ updates have the author `backfill`, so old outages are never announced as news.
 
 ## Deploy
 
+> **Fork note:** `deploy-status.yml` is not present in this fork; it needs Cloudflare credentials and a
+> Blacksmith runner.
+
 [`deploy-status.yml`](../../.github/workflows/deploy-status.yml) deploys `main` when this folder
 changes. It has no staging gate and no link to the relay deploy, which may be switched off during an
 incident. The stack holds no secrets, so it needs no AWS credentials.
