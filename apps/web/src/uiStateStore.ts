@@ -25,6 +25,7 @@ export interface PersistedUiState {
   projectExpandedById?: Record<string, boolean>;
   projectOrder?: string[];
   threadLastVisitedAtById?: Record<string, string>;
+  threadLastCompletionAcknowledgedAtById?: Record<string, string>;
   collapsedProjectCwds?: string[];
   expandedProjectCwds?: string[];
   projectOrderCwds?: string[];
@@ -44,6 +45,11 @@ export interface UiProjectState {
 
 export interface UiThreadState {
   threadLastVisitedAtById: Record<string, string>;
+  /**
+   * When a thread's completion was acknowledged (currently on visit). Kept apart from
+   * `threadLastVisitedAtById` so the green dot can later outlast the visit without delaying read state.
+   */
+  threadLastCompletionAcknowledgedAtById: Record<string, string>;
 }
 
 export interface UiEndpointState {
@@ -63,6 +69,7 @@ const initialState: UiState = {
   sidebarProjectScopeKeys: [],
   sidebarExcludedEnvironmentIds: [],
   threadLastVisitedAtById: {},
+  threadLastCompletionAcknowledgedAtById: {},
   defaultAdvertisedEndpointKey: null,
   pullRequestMergeMethod: "merge",
 };
@@ -146,6 +153,10 @@ export function parsePersistedState(parsed: PersistedUiState): UiState {
     projectExpandedById,
     projectOrder,
     threadLastVisitedAtById: sanitizeTimestampRecord(parsed.threadLastVisitedAtById),
+    // Seed acknowledgement from last-visited for legacy blobs that predate the field.
+    threadLastCompletionAcknowledgedAtById: sanitizeTimestampRecord(
+      parsed.threadLastCompletionAcknowledgedAtById ?? parsed.threadLastVisitedAtById,
+    ),
     defaultAdvertisedEndpointKey: sanitizeOptionalKey(parsed.defaultAdvertisedEndpointKey),
     sidebarExcludedEnvironmentIds: sanitizeStringArray(parsed.sidebarExcludedEnvironmentIds).filter(
       isEnvironmentId,
@@ -220,6 +231,7 @@ export function persistState(state: UiState): boolean {
         projectExpandedById: state.projectExpandedById,
         projectOrder: state.projectOrder,
         threadLastVisitedAtById: state.threadLastVisitedAtById,
+        threadLastCompletionAcknowledgedAtById: state.threadLastCompletionAcknowledgedAtById,
         defaultAdvertisedEndpointKey: state.defaultAdvertisedEndpointKey,
         sidebarProjectScopeKeys: state.sidebarProjectScopeKeys,
         sidebarExcludedEnvironmentIds: state.sidebarExcludedEnvironmentIds,
@@ -264,6 +276,31 @@ export function markThreadVisited(state: UiState, threadId: string, visitedAt: s
   };
 }
 
+export function markThreadCompletionAcknowledged(
+  state: UiState,
+  threadId: string,
+  acknowledgedAt: string,
+): UiState {
+  const acknowledgedAtMs = Date.parse(acknowledgedAt);
+  if (!Number.isFinite(acknowledgedAtMs)) {
+    return state;
+  }
+  const previousAcknowledgedAt = state.threadLastCompletionAcknowledgedAtById[threadId];
+  const previousAcknowledgedAtMs = previousAcknowledgedAt
+    ? Date.parse(previousAcknowledgedAt)
+    : NaN;
+  if (Number.isFinite(previousAcknowledgedAtMs) && previousAcknowledgedAtMs >= acknowledgedAtMs) {
+    return state;
+  }
+  return {
+    ...state,
+    threadLastCompletionAcknowledgedAtById: {
+      ...state.threadLastCompletionAcknowledgedAtById,
+      [threadId]: acknowledgedAt,
+    },
+  };
+}
+
 export function markThreadUnread(
   state: UiState,
   threadId: string,
@@ -277,13 +314,22 @@ export function markThreadUnread(
     return state;
   }
   const unreadVisitedAt = new Date(latestTurnCompletedAtMs - 1).toISOString();
-  if (state.threadLastVisitedAtById[threadId] === unreadVisitedAt) {
+  if (
+    state.threadLastVisitedAtById[threadId] === unreadVisitedAt &&
+    state.threadLastCompletionAcknowledgedAtById[threadId] === unreadVisitedAt
+  ) {
     return state;
   }
+  // Reset both the read marker and the completion acknowledgement so the thread
+  // re-surfaces as unread with its green completed dot restored.
   return {
     ...state,
     threadLastVisitedAtById: {
       ...state.threadLastVisitedAtById,
+      [threadId]: unreadVisitedAt,
+    },
+    threadLastCompletionAcknowledgedAtById: {
+      ...state.threadLastCompletionAcknowledgedAtById,
       [threadId]: unreadVisitedAt,
     },
   };
@@ -389,6 +435,7 @@ export function reorderProjects(
 
 interface UiStateStore extends UiState {
   markThreadVisited: (threadId: string, visitedAt: string) => void;
+  markThreadCompletionAcknowledged: (threadId: string, acknowledgedAt: string) => void;
   markThreadUnread: (threadId: string, latestTurnCompletedAt: string | null | undefined) => void;
   setDefaultAdvertisedEndpointKey: (key: string | null) => void;
   setSidebarProjectScopeKeys: (projectKeys: readonly string[]) => void;
@@ -400,6 +447,7 @@ interface UiStateStore extends UiState {
 // Keep only the latest local edit per key until a successful write. Other tabs
 // can change the stored snapshot at any point during the debounce.
 const pendingVisits = new Map<string, "visit" | "unread">();
+const pendingAcknowledgements = new Map<string, "visit" | "unread">();
 let pendingPreferences: Partial<UiState> = {};
 
 const debouncedPersistState = new Debouncer(
@@ -413,10 +461,23 @@ const debouncedPersistState = new Debouncer(
         threadLastVisitedAtById[threadId] = visitedAt;
       }
     }
+    const threadLastCompletionAcknowledgedAtById = {
+      ...latest.threadLastCompletionAcknowledgedAtById,
+    };
+    for (const [threadId, action] of pendingAcknowledgements) {
+      const acknowledgedAt = state.threadLastCompletionAcknowledgedAtById[threadId]!;
+      if (
+        action === "unread" ||
+        advancesVisit(threadLastCompletionAcknowledgedAtById[threadId], acknowledgedAt)
+      ) {
+        threadLastCompletionAcknowledgedAtById[threadId] = acknowledgedAt;
+      }
+    }
     const merged = {
       ...latest,
       ...pendingPreferences,
       threadLastVisitedAtById,
+      threadLastCompletionAcknowledgedAtById,
       projectExpandedById: {
         ...latest.projectExpandedById,
         ...pendingPreferences.projectExpandedById,
@@ -425,6 +486,7 @@ const debouncedPersistState = new Debouncer(
     if (persistState(merged)) {
       pendingPreferences = {};
       pendingVisits.clear();
+      pendingAcknowledgements.clear();
     }
   },
   { wait: 500 },
@@ -438,10 +500,19 @@ export const useUiStateStore = create<UiStateStore>((set) => ({
       if (next !== state) pendingVisits.set(threadId, "visit");
       return next;
     }),
+  markThreadCompletionAcknowledged: (threadId, acknowledgedAt) =>
+    set((state) => {
+      const next = markThreadCompletionAcknowledged(state, threadId, acknowledgedAt);
+      if (next !== state) pendingAcknowledgements.set(threadId, "visit");
+      return next;
+    }),
   markThreadUnread: (threadId, latestTurnCompletedAt) =>
     set((state) => {
       const next = markThreadUnread(state, threadId, latestTurnCompletedAt);
-      if (next !== state) pendingVisits.set(threadId, "unread");
+      if (next !== state) {
+        pendingVisits.set(threadId, "unread");
+        pendingAcknowledgements.set(threadId, "unread");
+      }
       return next;
     }),
   setDefaultAdvertisedEndpointKey: (key) =>
