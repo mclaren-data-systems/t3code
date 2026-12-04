@@ -11,39 +11,64 @@ prereleases), fork identity (this file, the `README.md` banner, the `AGENTS.md` 
 no update checking, a sidebar link to this repo, a workflow that moves branches for agents that
 may not force-push), and a
 few product changes for people driving several provider accounts all day (per-instance usage, the
-resolved Claude config directory, subscription room in the model picker) plus three web UX fixes.
+resolved Claude config directory, subscription room in the model picker) plus one web UX fix.
 **When rebasing, work from each entry's intent, not its old diff:** run the drop-check first; if
 upstream now covers the intent, move the entry to section 4, otherwise re-derive it against current
 upstream code. Sync by rebase, never merge, so `git diff upstream/main main` is the whole fork.
 Land the rebased tip through entry 24 (`land/main/<old main sha>`), never by force-pushing.
 
+Upstream: <https://github.com/pingdotgg/t3code>, tracking `main`.
+
 ## 2. Last rebase
 
-**2026-10-29**, onto `pingdotgg/t3code` `main` at **`dd14848153`** — _perf(server): idle servers
-run 100x fewer background queries and 4.8M fewer spans a day (#27098)_. Took in **252** upstream
-commits (`c570c2cd5c..dd14848153`). The previous `main` (`6c75e86e`) is backed up at
-`origin/backup/main-pre-rebase`. The routine's own force-push was refused by the cloud session's
-auto-mode classifier even with entry 23's allow rules, which is why entry 24 exists; this tip is
-landed through it.
+**2026-12-04**, onto `pingdotgg/t3code` `main` at **`3b747f3260`** — _fix(desktop): server failure
+logs keep characters split across output reads (#48639)_. Took in **3,762** upstream commits
+(`732c03f410..3b747f3260`; the 2026-11-27 attempt onto `aee6cf558d` was never landed, and this run
+replayed its commits). The current `main` (`2dc935bc47`) is backed up at
+`origin/rebase-backup-2026-12-04`. **Not landed:** pushed to `rebase-attempt` because entry 5 still
+needs a maintainer decision (below); land it through entry 24 once that is settled.
 
-- **Replayed:** all 10 fork commits (entries 5, 6, 12, 13, 14, 15, 18, 19, 20, 22, 23). Every
-  drop-check came back empty except 22's context-bubble half.
-- **Superseded:** 22 (bubble) — upstream's thread details usage (#26859) shows the thread's
-  provider limits and context window together; the fork's popover section is gone, the picker half
-  stays.
-- **Re-derived:** 18 for upstream's multi-project scope (#25284) and boring sidebar (#21039);
-  5 for the capped checkpoint file list (#27110) and the configurable details card (#26904).
-- **Entry 14:** `ci.yml` re-derived (upstream dropped the C-toolchain step from `test` and raised
-  `test_server` to 20 min); eight modify/delete files re-deleted; the new
-  `mobile-fingerprint-label.yml` deleted. No new `build-desktop-artifact.ts` flag, so
-  `desktop-artifacts.yml` needs nothing.
-- **Verification:** Node 26.12.1 and pnpm 12.14.0, `pnpm install --frozen-lockfile` clean; `tsc
-  --noEmit` 0 errors in contracts, shared, provider-core, client-runtime, server, web and mobile;
-  `vp lint` and `vp fmt --check` clean over all 71 fork-changed files; `knip:check` clean; tests
-  pass for server registry and usage (83, 1 upstream skip), shared usage (28), provider-core (155),
-  mobile usage (7), web unit files for sidebar logic, session logic, ui state, git actions logic,
-  subscription usage and the usage folder (194), and the ThreadVisitWatermark, ThreadDetailsCard
-  and Sidebar browser suites (11) in headless Chromium. Nothing was checked by hand in a browser.
+- **Replayed:** entries 6, 12, 13, 14, 15, 19, 20, 22, 23 (two commits), 24, plus one generated
+  commit regenerating the web i18n catalogs for the fork's strings (mobile needed none).
+- **Superseded:** 18 — upstream `46ee2fc7ff` (#35185) makes sidebar **New** start the thread in the
+  one scoped project (`resolveScopedNewThreadProjectRef`). Differences from the fork: shift-click
+  bypasses the scope upstream, and the tooltip does not name the target project.
+- **Blocked — entry 5 (unchanged since 2026-11-27):** upstream `1c6d41a9ba` (#41317) removed the
+  changed-files card under assistant turns, which is where the turn **Commit** button lived, and
+  nothing upstream since offers turn-scoped commits. Left out pending a decision: re-derive on a
+  new surface (e.g. the turn view in the diff panel), restore the card, or move 5 to section 5.
+- **Re-derived:** upstream moved every web and mobile string to tagged templates
+  (`` gt`…` ``, `` msg`…${{ value }}…` ``); the fork's remaining `gt("…")` / ICU `msg()` calls in
+  entries 15 and 22 now use that form. 15 — `ClaudeSkills.ts` gained synced-skill discovery beside
+  the exported `resolveClaudeConfigDirPath`; the settings card's driver row now carries upstream's
+  Grok unavailable reason inside the fork's fragment. 19 — upstream added per-instance usage
+  **access consent** (#43948): `usageInstances` now only returns enabled, allowed instances, adds
+  the default slot only when unconfigured, and no longer scans the default home after a configured
+  default slot moves elsewhere. The fork keeps its default-slot-first sort (so a shared directory
+  still reports under the default id) and stamps name/colour on the instance; its old
+  trailing-entry special case is gone with upstream's, and the test that expected that third
+  source was updated. Legacy Grok ACP transcripts (new upstream) are stamped with their instance.
+  Antigravity uses upstream's new `profileDirectory` helper and skips unread profiles. Upstream's
+  new `buildChart` tick tests and `UsageProviderChart.browser.test.tsx` now pass `series` and
+  `byInstance`. Mobile usage text took upstream's pluralised token strings. 14 — upstream changed
+  only `ci.yml`'s apt wait loop (kept) and the deleted `release-desktop.yml`,
+  `mobile-eas-preview-fork.yml` and `VOUCHED.td` (re-deleted); no new workflows. Upstream's
+  `release-desktop.yml` change (download token for the WSL archive) and `build-desktop-artifact.ts`
+  changes (glibc-only fff binaries, mac `asarUnpack` fonts) need nothing in `desktop-artifacts.yml`.
+  20 — `resolveGitHubPublishConfig` and `T3CODE_DESKTOP_UPDATE_REPOSITORY` are unchanged, so the
+  update disable holds.
+- **Verification:** Node 26.13.1, pnpm 12.14.0, `pnpm install --frozen-lockfile` clean;
+  `vp run check:changed upstream/main` passes lint, knip, GraphQL generate, typecheck of 44
+  packages, the 24 test files beside the changes (browser suites in headless Chromium) and React
+  Compiler coverage, and fails only `format` on `.claude/settings.json` (entry 23);
+  `vp run i18n:check` clean. `native/`, `apps/desktop/`, `pnpm-workspace.yaml` and
+  `pnpm-lock.yaml` are byte-identical to upstream. Nothing was checked by hand in a browser.
+- **Undocumented changes:** none. Every file the fork touches maps to an entry in section 3.
+- **Flagged:** entry 5 (above). Old backups `rebase-backup-2026-11-13` and
+  `rebase-backup-2026-11-20` could not be deleted from the agent session (the remote hung up on the
+  delete); remove them by hand. The `ci.yml` `lint` job still fails `vp check` on
+  `.claude/settings.json`. New keys in the non-English catalogs carry English text until
+  translated.
 
 ## 3. Fork changes
 
@@ -51,6 +76,10 @@ Numbers are **durable identifiers** and are never reused. Gaps are in section 4 
 (dropped).
 
 ### 5. Commit exactly the files a turn changed
+
+> **Status (2026-12-04): not on the rebased branch.** Its host card was removed upstream
+> (`1c6d41a9ba`, #41317); awaiting a decision, see section 2. The notes below describe the
+> 2026-11-20 implementation.
 
 - **Intent.** Committing a thread's work should not require unchecking every unrelated dirty file.
   The turn's "Changed files" card gets a **Commit** button that opens the commit dialog with only
@@ -120,8 +149,9 @@ Numbers are **durable identifiers** and are never reused. Gaps are in section 4 
   NSIS, **unsigned**, on every push to `main` and on dispatch, published as a `desktop-dev-<run>`
   prerelease with older `desktop-dev-*` releases pruned to the current one plus two (that
   publish-and-prune tail is intent). It carries the secret-free parts of upstream's
-  `release-desktop.yml` build job (Rust toolchain per target, Spectre MSVC libs, Linux
-  `libsecret-1-dev pkg-config`), never passes `--signed` or `--skip-build`, and ships Windows
+  `release-desktop.yml` build job (Rust toolchain per target, Rosetta for macOS x64, Spectre MSVC
+  libs, Linux `libsecret-1-dev pkg-config` plus the Electron runtime libraries server bytecode
+  generation runs), never passes `--signed` or `--skip-build`, and ships Windows
   without the WSL runtime archive (revisit via `scripts/build-cli-archive.ts`, not node-pty).
 - **Deleted:** `release`, `release-desktop`, `deploy-relay`, `relay-preview`,
   `relay-preview-cleanup`, `mobile-eas-preview`, `mobile-eas-production`, `mobile-android-apk`,
@@ -129,13 +159,15 @@ Numbers are **durable identifiers** and are never reused. Gaps are in section 4 
   `desktop-macos-preview-publish` (credentials and/or Blacksmith); `windows-tests`,
   `desktop-macos-preview` (Blacksmith); `agent-context-budget` (PR-policy gate;
   `AgentContextBudget.test.ts` already pins the budget), `mobile-fingerprint-check` and
-  `mobile-fingerprint-label` (store-build OTA labelling this fork does not do); `pr-vouch` +
-  `.github/VOUCHED.td`, `pr-size`, `stale-needs-more-info` (upstream community triage). Also
+  `mobile-fingerprint-label` (store-build OTA labelling this fork does not do), `mobile-dev-client`,
+  `mobile-eas-preview-fork`, `mobile-eas-preview-build` and `mobile-eas-production-build`
+  (Blacksmith and credentials); `pr-vouch` + `.github/VOUCHED.td`,
+  `issue-vouch`, `pr-size`, `pr-limits`, `stale-needs-more-info` (upstream community triage). Also
   `.github/scripts/mirror-play-apk.cjs`, `scripts/smoke-cli-archive.ts` and
   `scripts/notify-discord-release.ts` (+ test), which only deleted workflows ran and which knip or
   their own tests fail on here. `knip.jsonc` lists `build-cli-archive.ts` and
   `resolve-nightly-release.ts` as entries for the same reason. Fork notes in
-  `docs/operations/{release,mobile-app-store-screenshots,development}.md`, `infra/relay/README.md`,
+  `docs/operations/03_release.md`, `infra/relay/README.md`,
   `packaging/aur/README.md` and `CONTRIBUTING.md` explain what no longer runs.
 - **Re-apply.** Re-derive from upstream's new workflow files and apply the rule; a new upstream
   workflow is opt-in. `desktop-artifacts.yml` can drift from upstream's desktop build without a
@@ -145,43 +177,25 @@ Numbers are **durable identifiers** and are never reused. Gaps are in section 4 
 
 ### 15. A logged-out Claude instance shows the directory it resolved
 
-- **Intent.** When a Claude instance is not logged in, say **where** Claude Code looked. A second
+- **Intent.** When a Claude instance is not logged in, show **where** Claude Code looked. A second
   instance is usually logged out because its home resolved somewhere other than where the user
-  logged in (PowerShell's unexpanded `~`, a relative path, an inherited `CLAUDE_CONFIG_DIR`), and
-  upstream's message does not name the directory.
+  logged in (PowerShell's unexpanded `~`, a relative path, an inherited `CLAUDE_CONFIG_DIR`).
+  Upstream's message now names the directory except for the default `~/.claude`; the settings row
+  shows the resolved path for every instance, and whether a credentials file sits there.
 - **Files:** `packages/contracts/src/server.ts` (optional `ServerProvider.configDirectory`),
   `packages/provider-core/src/server/snapshotProbe.ts`,
-  `apps/server/src/provider/providerStatusCache.ts`, `provider/Drivers/ClaudeHome.ts` (owns
-  `resolveClaudeConfigDirPath`, moved from `ClaudeSkills.ts`), `provider/Drivers/ClaudeSkills.ts`,
+  `apps/server/src/provider/providerStatusCache.ts`, `provider/Drivers/ClaudeHome.ts`
+  (`resolveClaudeConfigDirectory`), `provider/Drivers/ClaudeSkills.ts` (exports upstream's
+  `resolveClaudeConfigDirPath`),
   `provider/ClaudeProvider.ts`, `apps/web/src/components/settings/ProviderInstanceCard.tsx`, two
   tests in `provider/ProviderRegistry.test.ts`, `docs/user/providers-claude.md`
 - **How.** Additive on upstream's `claudeAuthStatus`: `configDirectory`
-  (`{ path, credentialsFound }`) is reported on every Claude outcome; the only edit in the
-  unauthenticated branch is the message, naming the path. The card shows a "Resolved config
-  directory" row. `resolveClaudeConfigDirPath` stays the one resolver for skills discovery and the
-  probe — move upstream's current body, never fork it.
-- **Drop-check:** `grep -c configDirectory packages/contracts/src/server.ts` on clean upstream, and
-  whether upstream's `claudeSignedOutMessage` (`ClaudeHome.ts`, today used only by
-  `ClaudeAdapterV2.ts`) reaches the status probe.
-
-### 18. The sidebar new thread button creates in the scoped project
-
-- **Intent.** With the sidebar filtered to one project, the new thread button should create there
-  instead of opening the project picker; its tooltip names the target. Otherwise behaviour is
-  upstream's.
-- **Files:** `apps/web/src/components/Sidebar.tsx`, `components/Sidebar.logic.ts` (+ test),
-  `components/sidebar/SidebarThreadHeader.tsx` (one optional `newThreadLabel` prop),
-  `docs/user/thread-sidebar.md`
-- **How.** `resolveNewThreadClickTarget` (pure, tested) returns `"scoped-project" |
-  "current-project" | "picker"`; a scope of **exactly one** project wins, else upstream's rule (the
-  boring sidebar always uses the current project; otherwise shift or a single project creates in
-  the current project, several open the picker). Upstream's scope is multi-select since #25284, so
-  two or more scoped projects fall back to that rule. The target resolves through
-  `buildSidebarProjectPickerEntries` (the picker's own builder) so grouped checkouts land on the
-  same member. The scoped tooltip drops the shortcut (`chat.new` is not scope-aware) and hides the
-  shift+click hint.
-- **Drop-check:** upstream's `handleNewThreadClick` in `Sidebar.tsx` consults
-  `scopedProjectGroups`.
+  (`{ path, credentialsFound }`) is reported on every Claude outcome, and the card shows a
+  "Resolved config directory" row (a warning once auth has failed). The unauthenticated message is
+  upstream's (see 15 (message) in section 4). `resolveClaudeConfigDirPath` stays the one resolver
+  for skills discovery, settings env and the probe; it stays in `ClaudeSkills.ts` because
+  `ClaudeHome.ts` imports from there — never fork its body.
+- **Drop-check:** `grep -c configDirectory packages/contracts/src/server.ts` on clean upstream.
 
 ### 19. Usage reports each provider instance separately
 
@@ -202,8 +216,10 @@ Numbers are **durable identifiers** and are never reused. Gaps are in section 4 
   grows (a build break). `mergeUsage` keeps `providers`/`byProvider` and adds `instances`,
   `byInstance` and per-instance model rows; series are keyed by instance id alone. Colors: a
   configured accent wins, else the brand color then the provider's shade ramp by a stable
-  `shadeIndex`. The model dialog stays per provider.
-- **Drop-check:** `grep -c instanceId packages/contracts/src/usage.ts` on clean upstream.
+  `shadeIndex`. Summary rows rank by the chosen metric (`rankSeriesByMetric`, the per-instance
+  twin of upstream's `rankProvidersByMetric`). The model dialog stays per provider.
+- **Drop-check:** `grep -c "instanceId: Schema.optional" packages/contracts/src/usage.ts` on clean
+  upstream (upstream's own `instanceId` sits on `UsageAccessRequest`, #43948).
 
 ### 20. No update checking, and a sidebar link to this fork with build provenance
 
@@ -241,10 +257,12 @@ Numbers are **durable identifiers** and are never reused. Gaps are in section 4 
   permission prompt for the pushes it needs.
 - **Files:** `.claude/settings.json` (fork-only; upstream has none). On conflict, merge upstream's
   keys and keep the fork's `allow` rules.
-- **Note.** The `--force-with-lease=main:*` rule does not get past the cloud auto-mode classifier,
-  which refuses force-pushes to `main` as destructive regardless of allow rules; entry 24 replaces
-  it. Agents may not edit this file themselves (refused as self-modification), so pruning the
-  stale rule is a maintainer edit.
+- **Note.** The `--force-with-lease=main:*` rule did not get past the cloud auto-mode classifier,
+  which refuses force-pushes to `main` as destructive regardless of allow rules; entry 24 replaced
+  it, and the maintainer pruned both rules (`1a0bf610c3`), so `allow` is empty and the entry is
+  currently a no-op. That edit left whitespace `vp fmt --check` rejects, which turns `ci.yml`'s
+  `lint` job red. Agents may not edit this file themselves (refused as self-modification), so the
+  fix (format it, or delete the entry) is a maintainer edit.
 
 ### 24. A workflow that moves branches for agents
 
@@ -281,8 +299,10 @@ Implemented upstream; **do not re-introduce**.
 | 14 (repair)  | `pnpm-workspace.yaml` placeholder fix    | `803f94e78` (#12544)                                                                            |
 | 15 (banner)  | Status banner prefers the server message | `06336460` (#9348) — `getProviderStatusMessage`                                                 |
 | 15 (auth)    | Logged-out Claude CLI is unauthenticated | `563645cf6e` (#15459) — `claudeAuthStatus`                                                      |
+| 15 (message) | Sign-in message names the directory      | `feb9c6b842` (#32951) — `claudeSignedOutMessage` names `CLAUDE_CONFIG_DIR` in the status probe  |
 | 16           | Usage scans every provider instance      | `2db675ae` (#11485) — per-instance homes in `UsageService.ts`                                   |
 | 17           | Configurable worktree branch prefix      | `de3439142` (#2829) — `branchNamingMode` / `branchNamePrefix` settings                          |
+| 18           | New thread creates in the scoped project | `46ee2fc7ff` (#35185) — `resolveScopedNewThreadProjectRef`                                      |
 | 18 (layout)  | Labelled new-thread button under scope   | `d1d15c67` (#11315) — scope folded into the search row                                          |
 | 19 (owner)   | Usage ownership resolved per instance    | `e5a46d6c5` (#10409) — ownership per `(provider, sourcePath)`                                   |
 | 21           | New project inside the scope menu        | `d1d15c67` (#11315)                                                                             |
