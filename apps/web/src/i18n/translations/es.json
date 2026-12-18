@@ -8400,7 +8400,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitud de cambios", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "solicitud de cambios",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8409,7 +8413,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitudes de cambios", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "solicitudes de cambios",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -10206,6 +10214,7 @@
   "a6979d1580d6e58e": "Buscando modelos del proyecto...",
   "1c0ea80db888744e": "No se encontraron modelos",
   "1b4fa45dbaca4b1d": "Ajustes del proveedor",
+  "8ebdbcb486fb7060": "Subscription",
   "573648d51e8407c4": [["label"], ": desactivado en los ajustes."],
   "4133fd562fbb0859": [["label"], ": no disponible. ", ["message"]],
   "bb351f81dd72771f": [["label"], ": limitado. ", ["message"]],
@@ -10433,6 +10442,8 @@
   "bfec903268f98568": "fallido",
   "f89100d54ae622a7": "cancelado",
   "80c1884a08d542b2": "interrumpido",
+  "dc2dba10a4ff852d": [["percent"], "% left"],
+  "c3bbcc56b8413fbb": [["label"], " allowance remaining"],
   "a004925201ea5f96": ["Fragmento de terminal, ", ["label"]],
   "f983c86e40757526": ["Línea ", ["lineStart"]],
   "5ab46cb99970414f": "Salida de terminal capturada",
@@ -13626,7 +13637,17 @@
   "ec4bf0bce12d6b9c": "Vinculando...",
   "3e42814d5a07cf27": "Vincular",
   "2fa87a620c5db1e0": "Vincular pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " quiere fusionar en ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " quiere fusionar en ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "No se pudo guardar el acceso de los mantenedores",
   "0132728080519974": [
     "No se pudo copiar el enlace de la ",
@@ -15283,7 +15304,14 @@
   "90084d8fffa782d8": "Vinculada por ti",
   "d7ed527e069220cf": "Creada desde este hilo",
   "8f6d43742110dd63": "Vinculada por el agente",
-  "a3d03da7c8b9912e": ["vinculada", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "vinculada",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Encontrada en la pila",
   "edd5611a96a67013": "Descartada",
   "3d6039f3e56f6448": "Esperando el estado del host",
@@ -15316,10 +15344,24 @@
   "5f029a6440de2840": "Elementos vinculados no disponibles",
   "f4c3f09d10b451b3": "El entorno del hilo no está disponible.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " vinculada"], "other": [["count"], " vinculadas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vinculada"],
+        "other": [["count"], " vinculadas"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " abierta"], "other": [["count"], " abiertas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " abierta"],
+        "other": [["count"], " abiertas"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Siguiendo: el agente se activa cuando terminan las comprobaciones, alguien comenta o la rama tiene conflictos",
   "15a560968264b0ed": "Abrir",
@@ -16012,7 +16054,16 @@
   "e05df18a60c4310e": "Política compartida",
   "1a242d5421628927": "Controla si el trabajo en segundo plano puede ejecutarse cuando vence un intervalo suscrito.",
   "77fdf9a4e5c0285d": "Actualiza en segundo plano el estado de las ramas remotas.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalo de estado de los proveedores",
   "bae66b38e31db722": "Actualiza la disponibilidad, las versiones y el estado de autenticación de los proveedores. Las actualizaciones del catálogo de modelos siguen a las comprobaciones de actualización de proveedores.",
   "4105164e21ea3baf": "Monitor de energía del host",
@@ -18189,6 +18240,9 @@
   "6354a335c8a432c8": "Activado",
   "90fc5f40ed8b2f39": "Desactivado",
   "9c879fc1e77251e8": "Desactivado",
+  "d95e0eb7a8b40dc7": "The path this instance hands to its CLI. A leading ~ is expanded here; your shell may not expand it the same way.",
+  "f839e2561c294e90": "This instance is not logged in, even though this directory holds a credentials file.",
+  "21da8e853715e111": "This instance is not logged in and no credentials file was found here. Point your shell at this exact path and log in.",
   "34021b408b41eecb": "Se requiere reinstalar",
   "33c02c55555d380f": "A esta instalación le faltan archivos necesarios para iniciarse. Reinstálala para solucionar el problema.",
   "ec1f688f2993ccac": "Iniciando actualización",
@@ -18206,6 +18260,7 @@
   "46d65943e4f39c17": ["Activar ", ["provider"]],
   "edf15df3ca3a5494": ["Eliminar la instancia ", ["instanceId"]],
   "6b841ed86e53896b": "Controlador",
+  "f740fc9a531ae8d7": "Resolved config directory",
   "2ae162803828606a": "Estado",
   "c2beebce85252a36": "Nombre visible",
   "502e1de56ce98af5": "Etiqueta de la instancia",
@@ -21471,6 +21526,13 @@
   "2fbd421139ce3c29": "Atrás",
   "c4828c33d09ed09c": "Adelante",
   "18600b36873c0a35": "Inicio de T3 Code",
+  "68f05a9f5038bdd1": [
+    "Build ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -22380,10 +22442,10 @@
       "v": "v"
     }
   ],
-  "5ea59c69eab27009": "Tokens procesados por hora y proveedor",
-  "c11edf3b18611877": "Coste por hora y proveedor",
-  "b29c533ced7a7884": "Tokens procesados por día y proveedor",
-  "5785fd3d7b2b3e8d": "Coste por día y proveedor",
+  "1dee441e4bdd0145": "Hourly processed tokens by provider instance",
+  "8738dea569000562": "Hourly cost by provider instance",
+  "0e5e854794177ce2": "Daily processed tokens by provider instance",
+  "2c0ff4a48d72bbab": "Daily cost by provider instance",
   "5012753505e77a68": "Entrada",
   "28b61d66af6934a2": "Lectura de caché",
   "8a51da6d48b38844": "Escritura de caché",
@@ -23723,8 +23785,21 @@
   "a0a40e4f3b7652dd": ["Entradas del ", ["label"]],
   "6bfbb7478e35f0f6": "diccionario",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" a través de ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " a través de ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "No se pudieron insertar las instrucciones de la habilidad. Elige un archivo de habilidad local completo y legible.",
   "c626556267b04869": "No se envió el dictado. Guarda de forma segura o elimina las claves del borrador original y vuelve a enviarlo.",

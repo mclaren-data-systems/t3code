@@ -7667,7 +7667,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ]
       }
@@ -9375,6 +9379,7 @@
   "a6979d1580d6e58e": "正在搜索项目模型…",
   "1c0ea80db888744e": "未找到模型",
   "1b4fa45dbaca4b1d": "提供方设置",
+  "8ebdbcb486fb7060": "Subscription",
   "573648d51e8407c4": [["label"], "：已在设置中停用。"],
   "4133fd562fbb0859": [["label"], "：不可用。", ["message"]],
   "bb351f81dd72771f": [["label"], "：受限。", ["message"]],
@@ -9596,6 +9601,8 @@
   "bfec903268f98568": "失败",
   "f89100d54ae622a7": "已取消",
   "80c1884a08d542b2": "已中断",
+  "dc2dba10a4ff852d": [["percent"], "% left"],
+  "c3bbcc56b8413fbb": [["label"], " allowance remaining"],
   "a004925201ea5f96": ["终端片段，", ["label"]],
   "f983c86e40757526": ["第 ", ["lineStart"], " 行"],
   "5ab46cb99970414f": "截取的终端输出",
@@ -12618,7 +12625,17 @@
   "ec4bf0bce12d6b9c": "正在关联…",
   "3e42814d5a07cf27": "关联",
   "2fa87a620c5db1e0": "关联 PR",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " 想要合并到 ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 想要合并到 ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "无法保存维护者权限",
   "0132728080519974": [
     "复制 ",
@@ -14173,7 +14190,14 @@
   "90084d8fffa782d8": "由你关联",
   "d7ed527e069220cf": "从本会话创建",
   "8f6d43742110dd63": "由智能体关联",
-  "a3d03da7c8b9912e": ["关联于", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "关联于",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "在堆叠中发现",
   "edd5611a96a67013": "已忽略",
   "3d6039f3e56f6448": "等待托管平台状态",
@@ -14199,8 +14223,24 @@
   "4b45e056cfaefaf6": "从会话中忽略",
   "5f029a6440de2840": "已关联项不可用",
   "f4c3f09d10b451b3": "此会话的环境不可用。",
-  "d2645d42c8609ac7": [["count", "plural", { "other": ["已关联 ", ["count"], " 个"] }]],
-  "5b244ccb8a5d771e": [["count", "plural", { "other": [["count"], " 个开放"] }]],
+  "d2645d42c8609ac7": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["已关联 ", ["count"], " 个"]
+      }
+    ]
+  ],
+  "5b244ccb8a5d771e": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 个开放"]
+      }
+    ]
+  ],
   "106c1bf3308a8c33": "关注中：检查完成、有人评论或分支出现冲突时，智能体会被唤醒",
   "15a560968264b0ed": "打开",
   "a4e0e1e0bad3dcd8": "没有已关联的 PR",
@@ -14844,7 +14884,15 @@
   "e05df18a60c4310e": "共享策略",
   "1a242d5421628927": "控制后台任务达到设定间隔后是否允许运行。",
   "77fdf9a4e5c0285d": "在后台刷新远程分支状态。",
-  "f611fca39aa67e8f": [["count", "plural", { "other": "秒" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "other": "秒"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "提供方状态检查间隔",
   "bae66b38e31db722": "刷新提供方的可用状态、版本和认证状态。模型目录是否更新取决于“提供方更新检查”设置。",
   "4105164e21ea3baf": "主机电源监测",
@@ -16926,6 +16974,9 @@
   "6354a335c8a432c8": "开启",
   "90fc5f40ed8b2f39": "关闭",
   "9c879fc1e77251e8": "已停用",
+  "d95e0eb7a8b40dc7": "The path this instance hands to its CLI. A leading ~ is expanded here; your shell may not expand it the same way.",
+  "f839e2561c294e90": "This instance is not logged in, even though this directory holds a credentials file.",
+  "21da8e853715e111": "This instance is not logged in and no credentials file was found here. Point your shell at this exact path and log in.",
   "34021b408b41eecb": "需要重新安装",
   "33c02c55555d380f": "此安装缺少启动所需的文件。请重新安装以解决问题。",
   "ec1f688f2993ccac": "正在启动更新",
@@ -16943,6 +16994,7 @@
   "46d65943e4f39c17": ["启用 ", ["provider"]],
   "edf15df3ca3a5494": ["删除实例 ", ["instanceId"]],
   "6b841ed86e53896b": "驱动",
+  "f740fc9a531ae8d7": "Resolved config directory",
   "2ae162803828606a": "状态",
   "c2beebce85252a36": "显示名称",
   "502e1de56ce98af5": "实例标签",
@@ -20061,6 +20113,13 @@
   "2fbd421139ce3c29": "后退",
   "c4828c33d09ed09c": "前进",
   "18600b36873c0a35": "T3 Code 首页",
+  "68f05a9f5038bdd1": [
+    "Build ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -20873,10 +20932,10 @@
       "v": "v"
     }
   ],
-  "5ea59c69eab27009": "按提供方统计的每小时处理 token",
-  "c11edf3b18611877": "按提供方统计的每小时费用",
-  "b29c533ced7a7884": "按提供方统计的每日处理 token",
-  "5785fd3d7b2b3e8d": "按提供方统计的每日费用",
+  "1dee441e4bdd0145": "Hourly processed tokens by provider instance",
+  "8738dea569000562": "Hourly cost by provider instance",
+  "0e5e854794177ce2": "Daily processed tokens by provider instance",
+  "2c0ff4a48d72bbab": "Daily cost by provider instance",
   "5012753505e77a68": "输入",
   "28b61d66af6934a2": "缓存读取",
   "8a51da6d48b38844": "缓存写入",
@@ -21996,8 +22055,24 @@
   "f98a3eced4876b0c": "娱乐与生活",
   "99787fcc8906b220": "表情",
   "9f218771174cc38d": "字母图标",
-  "d181b3bad4079daa": [["count", "plural", { "other": ["已撰写 ", ["count"], " 份 T3 反馈"] }]],
-  "e7c9da1231bedb7a": [["count", "plural", { "other": ["尝试撰写 ", ["count"], " 份 T3 反馈"] }]],
+  "d181b3bad4079daa": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["已撰写 ", ["count"], " 份 T3 反馈"]
+      }
+    ]
+  ],
+  "e7c9da1231bedb7a": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["尝试撰写 ", ["count"], " 份 T3 反馈"]
+      }
+    ]
+  ],
   "99d5c1ebf7b55fa5": [
     [
       "status",
@@ -22012,8 +22087,24 @@
       }
     ]
   ],
-  "7691b8f075264bbf": [["count", "plural", { "other": ["已搜索 T3 工具 ", ["count"], " 次"] }]],
-  "8da6d26f2524bdc3": [["count", "plural", { "other": ["尝试搜索 T3 工具 ", ["count"], " 次"] }]],
+  "7691b8f075264bbf": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["已搜索 T3 工具 ", ["count"], " 次"]
+      }
+    ]
+  ],
+  "8da6d26f2524bdc3": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["尝试搜索 T3 工具 ", ["count"], " 次"]
+      }
+    ]
+  ],
   "0bbbf11cb77ddc50": [
     [
       "status",
@@ -22087,8 +22178,22 @@
   "a0a40e4f3b7652dd": [["label"], "条目"],
   "6bfbb7478e35f0f6": "词典",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": ["（经由 ", { "i": 3, "v": "v" }, "）"] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        "（经由 ",
+        {
+          "i": 3,
+          "v": "v"
+        },
+        "）"
+      ]
+    }
   ],
   "1d39176684bf17b3": "无法插入技能说明。请选择完整且可读的本地技能文件。",
   "c626556267b04869": "听写内容未发送。请先安全保存或移除原草稿中的密钥，然后重新发送。",
