@@ -11,64 +11,61 @@ prereleases), fork identity (this file, the `README.md` banner, the `AGENTS.md` 
 no update checking, a sidebar link to this repo, a workflow that moves branches for agents that
 may not force-push), and a
 few product changes for people driving several provider accounts all day (per-instance usage, the
-resolved Claude config directory, subscription room in the model picker) plus three web UX fixes.
+resolved Claude config directory, subscription room in the model picker) plus one web UX fix.
 **When rebasing, work from each entry's intent, not its old diff:** run the drop-check first; if
 upstream now covers the intent, move the entry to section 4, otherwise re-derive it against current
 upstream code. Sync by rebase, never merge, so `git diff upstream/main main` is the whole fork.
 Land the rebased tip through entry 24 (`land/main/<old main sha>`), never by force-pushing.
 
+Upstream: <https://github.com/pingdotgg/t3code>, tracking `main`.
+
 ## 2. Last rebase
 
-**2026-10-29**, onto `pingdotgg/t3code` `main` at **`dd14848153`** — _perf(server): idle servers
-run 100x fewer background queries and 4.8M fewer spans a day (#27098)_. Took in **252** upstream
-commits (`c570c2cd5c..dd14848153`). The previous `main` (`6c75e86e`) is backed up at
-`origin/backup/main-pre-rebase`. The routine's own force-push was refused by the cloud session's
-auto-mode classifier even with entry 23's allow rules, which is why entry 24 exists; this tip is
-landed through it.
+**2027-01-01**, onto `pingdotgg/t3code` `main` at **`bc8e406825`** — _fix(desktop): your download
+still arrives after an agent key press is refused (#70508)_. This takes in **1,946** upstream commits
+(`7be237cedb..bc8e406825`). The old `main` (`6d8d4fe7b9`) is backed up at
+`origin/rebase-backup-2027-01-01`. Landed through entry 24.
 
-- **Replayed:** all 10 fork commits (entries 5, 6, 12, 13, 14, 15, 18, 19, 20, 22, 23). Every
-  drop-check came back empty except 22's context-bubble half.
-- **Superseded:** 22 (bubble) — upstream's thread details usage (#26859) shows the thread's
-  provider limits and context window together; the fork's popover section is gone, the picker half
-  stays.
-- **Re-derived:** 18 for upstream's multi-project scope (#25284) and boring sidebar (#21039);
-  5 for the capped checkpoint file list (#27110) and the configurable details card (#26904).
-- **Entry 14:** `ci.yml` re-derived (upstream dropped the C-toolchain step from `test` and raised
-  `test_server` to 20 min); eight modify/delete files re-deleted; the new
-  `mobile-fingerprint-label.yml` deleted. No new `build-desktop-artifact.ts` flag, so
-  `desktop-artifacts.yml` needs nothing.
-- **Verification:** Node 26.12.1 and pnpm 12.14.0, `pnpm install --frozen-lockfile` clean; `tsc
-  --noEmit` 0 errors in contracts, shared, provider-core, client-runtime, server, web and mobile;
-  `vp lint` and `vp fmt --check` clean over all 71 fork-changed files; `knip:check` clean; tests
-  pass for server registry and usage (83, 1 upstream skip), shared usage (28), provider-core (155),
-  mobile usage (7), web unit files for sidebar logic, session logic, ui state, git actions logic,
-  subscription usage and the usage folder (194), and the ThreadVisitWatermark, ThreadDetailsCard
-  and Sidebar browser suites (11) in headless Chromium. Nothing was checked by hand in a browser.
+- **Replayed cleanly:** entries 12, 13, 23 (two commits), 24. The test-job timeout commit made on top
+  of the last rebase is folded into 14.
+- **Superseded:** none; all four drop-checks still return 0 on clean upstream.
+- **Adapted:**
+  14 — upstream changed eleven deleted workflows and `VOUCHED.td`, and added `deploy-status.yml`
+  (Cloudflare), which is deleted too. `ci.yml` is re-derived from upstream's; new there and removed here
+  are the `fork_archives` and `ghostty` jobs, the co-author credit step and the fork test result
+  cache steps (see entry 14 for why).
+  15 — upstream replaced `ProviderInstanceCard.tsx` with a list and a page per provider (#65586); the
+  row now sits under **Launch settings** in `ProviderInstanceDetail.tsx`.
+  6 — `hasUnseenCompletion` now dates a quiet scheduled run by `lastResultAt`, and the recent thread
+  switcher also lists drafts; the acknowledgement is threaded through both.
+  20 — upstream added a Wrapped button to the sidebar footer; the fork's link sits after it.
+  22 — upstream prepares the picker while it is closed (#68246), which would have frozen the clock the
+  allowances are aged against, so the meters now mount only once it opens.
+  19 — code merged without conflict.
+  19 and 22 — upstream rewrote the user docs much shorter; each keeps one short paragraph there.
+- **Generated:** web i18n catalogs taken from upstream and regenerated (`gt generate`, then
+  `vp fmt`); mobile and desktop catalogs needed none.
+- **Verification:** Node 26.15.1, pnpm 12.26.0, `pnpm install --frozen-lockfile` clean. Lint and type
+  check of the workspace, knip, GraphQL generate, HTML preview assets, i18n and astro check pass;
+  `build:desktop` builds, stays in the startup chunk budget, and the built web client boots. The full
+  test suite of every package ran, the server and both web shards (headless Chromium) included. 21
+  tests failed (12 in the server, 6 in `install.test.ts`, one each in `desktop`, `ssh` and
+  `provider-acp-registry`), and the same 21 fail on unmodified `bc8e406825` in that container (root
+  user, no IPv6, rewritten Git remotes). One `client-runtime` benchmark missed its ceiling under load
+  and passes alone. `native/`, `apps/desktop/`, `pnpm-workspace.yaml` and `pnpm-lock.yaml` are
+  byte-identical to upstream. The packaged installers were left to CI. Nothing was checked by hand in
+  a browser or on a device.
+- **Undocumented changes:** none. Every file the fork touches maps to an entry in section 3.
+- **Flagged:** deleting old backups (`rebase-backup-2026-11-13`, `-11-20`, `-11-27`, `-12-04`,
+  `-12-11`, `-12-18`) was again refused from the agent session; delete them by hand. The `ci.yml`
+  `lint` job still fails its format pass on `.claude/settings.json` (entry 23), and `Check` with it.
+  New keys in the non-English catalogs carry English text until translated (accepted by the
+  maintainer).
 
 ## 3. Fork changes
 
 Numbers are **durable identifiers** and are never reused. Gaps are in section 4 (superseded) or 5
 (dropped).
-
-### 5. Commit exactly the files a turn changed
-
-- **Intent.** Committing a thread's work should not require unchecking every unrelated dirty file.
-  The turn's "Changed files" card gets a **Commit** button that opens the commit dialog with only
-  that turn's files checked; the regular commit button still selects all.
-- **Files:** `apps/web/src/session-logic.ts` (+ test), `components/ChatView.tsx`,
-  `components/GitActionsControl.tsx`,
-  `components/chat/{ChangedFilesTree,MessagesTimeline,TimelineAssistantRows,ThreadDetailsPanel}.tsx`,
-  `components/chat/timelineRowContext.ts`
-- **How.** The file list is the turn's checkpoint, the same one upstream's
-  `AssistantChangedFilesSection` renders. `ChatView` holds a `GitCommitPreselection`
-  (`{ filePaths, requestId }`) that flows through `ThreadDetailsPanel` into `GitActionsControl`,
-  where an effect waits for git status, seeds `excludedFiles`, opens the dialog and reports the
-  request consumed so a remount never replays it. The button also opens the details panel, and the
-  panel mounts `GitActionsControl` while a preselection is pending even if the user hid both git
-  rows (#26904). The button is offered only when the card holds the full list: upstream caps
-  checkpoints over 200 files on the wire (#27110), and a prefix would commit a partial set.
-  `deriveCommitExcludedFilePaths` does the checkpoint-vs-git-status path matching.
-- **Drop-check:** `grep -rn "onCommitTurnFiles\|Preselection" apps/web/src` on clean upstream.
 
 ### 6. Keep the completed dot until the thread is actually read
 
@@ -77,10 +74,12 @@ Numbers are **durable identifiers** and are never reused. Gaps are in section 4 
   had been looked at. The dot now stays until the completion is acknowledged by viewing the thread.
 - **Files:** `apps/web/src/uiStateStore.ts` (+ test), `components/Sidebar.logic.ts` (+ test),
   `components/sidebar/SidebarThreadRow.tsx`, `components/ThreadStatusIndicators.tsx`,
-  `components/chat/ThreadVisitWatermark.tsx`
+  `components/chat/ThreadVisitWatermark.tsx`, `components/recentThreads/RecentThreadSwitcher.tsx`,
+  `packages/client-runtime/src/state/threadStatus.ts`
 - **How.** A `threadLastCompletionAcknowledgedAtById` field mirrors everything upstream does for
-  `threadLastVisitedAtById`, reaches `hasUnseenCompletion` through `ThreadStatusInput`, and falls
-  back to upstream's `resolveThreadLastVisitedAt`. `ThreadVisitWatermark` mounts a
+  `threadLastVisitedAtById` and reaches upstream's shared `hasUnseenCompletion` as an optional
+  `completionAcknowledgedAt`, which wins over `lastVisitedAt` when present (callers that omit it,
+  such as mobile, keep upstream's behavior). `ThreadVisitWatermark` mounts a
   `threadCompletionAcknowledger` atom beside upstream's `createThreadVisitTracker`, shaped like it
   (no React effect). Known limit: the acknowledgement is browser-local. The maintainer's
   "read after ~3s visible" refinement is still open; this field is the seam for it.
@@ -108,80 +107,78 @@ Numbers are **durable identifiers** and are never reused. Gaps are in section 4 
   GitHub-native actions. Everything else is deleted, not disabled.
 - **Fork-owned:** `desktop-artifacts.yml` (below) and `land.yml` (entry 24, the one workflow
   allowed a credential beyond `GITHUB_TOKEN`).
-- **Kept:** `ci.yml` with every runner on `ubuntu-24.04`, minus the Blacksmith-only
+- **Kept:** `ci.yml` with every runner on `ubuntu-24.04` and a 20-minute limit on `test` (upstream's 10
+  assumes 8 vCPUs), minus the Blacksmith-only
   `setup-apt-mirrors` step and mirror `sed` line (`build`, `test`), the two script-test steps for
   deleted release/preview workflows, and the `mobile_native_static_analysis` (macOS Blacksmith) and
   `release_smoke` (reads the deleted `release.yml`) jobs with their `check` needs. Upstream's
   `changes` gate, `setup-ci-deps` action (its maintainer task-cache step self-skips outside
-  `pingdotgg/t3code`), sharded `test_server`, and `lint` running `knip:check` and `vp check` stay
-  as written. `issue-labels.yml` and `thread-transfer-report.yml` unmodified (the latter reads the
+  `pingdotgg/t3code`), sharded `test_server`, and `lint` running `knip:check` and `vpr check`
+  (format, lint and type check) stay as written. `issue-labels.yml` and `thread-transfer-report.yml` unmodified (the latter reads the
   `thread-transfer-results` artifact from `test_server`).
+- **Removed from `ci.yml`, would run but serves only upstream:** `fork_archives` (checks that archives
+  of upstream's own dependency forks came from their CI), `ghostty` (rebuilds vendored terminal
+  binaries this fork never changes), the co-author credit step in `lint` (PR policy), and the
+  `fork-test-results` steps (a cache for pull requests from forks of this repository, which would fill
+  the Actions cache on every push to `main`).
 - **Added:** `desktop-artifacts.yml` — macOS arm64/x64 DMG, Linux x64 AppImage and Windows x64
   NSIS, **unsigned**, on every push to `main` and on dispatch, published as a `desktop-dev-<run>`
   prerelease with older `desktop-dev-*` releases pruned to the current one plus two (that
   publish-and-prune tail is intent). It carries the secret-free parts of upstream's
-  `release-desktop.yml` build job (Rust toolchain per target, Spectre MSVC libs, Linux
-  `libsecret-1-dev pkg-config`), never passes `--signed` or `--skip-build`, and ships Windows
-  without the WSL runtime archive (revisit via `scripts/build-cli-archive.ts`, not node-pty).
+  `release-desktop.yml` build job (Rust toolchain per target, Rosetta for macOS x64, Spectre MSVC
+  libs, Linux `libsecret-1-dev pkg-config` plus the Electron runtime libraries server bytecode
+  generation runs), never passes `--signed` or `--skip-build`, and ships Windows
+  without the WSL runtime archive (revisit via `scripts/build-cli-archive.ts`, not node-pty). The
+  Windows leg sets `T3CODE_DESKTOP_UNTRUSTED_BUNDLE`: upstream cross-builds Windows on Linux, which
+  skips pregenerated server bytecode, while a native Windows build would add ~240 loose files and
+  fail `WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT`.
 - **Deleted:** `release`, `release-desktop`, `deploy-relay`, `relay-preview`,
   `relay-preview-cleanup`, `mobile-eas-preview`, `mobile-eas-production`, `mobile-android-apk`,
   `mobile-showcase-screenshots`, `web-preview`, `publish-aur`, `cursor-hygiene-webhook`,
-  `desktop-macos-preview-publish` (credentials and/or Blacksmith); `windows-tests`,
+  `desktop-macos-preview-publish`, `sign-audio-cpp`, `deploy-status` (credentials and/or Blacksmith); `windows-tests`,
   `desktop-macos-preview` (Blacksmith); `agent-context-budget` (PR-policy gate;
   `AgentContextBudget.test.ts` already pins the budget), `mobile-fingerprint-check` and
-  `mobile-fingerprint-label` (store-build OTA labelling this fork does not do); `pr-vouch` +
-  `.github/VOUCHED.td`, `pr-size`, `stale-needs-more-info` (upstream community triage). Also
-  `.github/scripts/mirror-play-apk.cjs`, `scripts/smoke-cli-archive.ts` and
-  `scripts/notify-discord-release.ts` (+ test), which only deleted workflows ran and which knip or
-  their own tests fail on here. `knip.jsonc` lists `build-cli-archive.ts` and
-  `resolve-nightly-release.ts` as entries for the same reason. Fork notes in
-  `docs/operations/{release,mobile-app-store-screenshots,development}.md`, `infra/relay/README.md`,
+  `mobile-fingerprint-label` (store-build OTA labelling this fork does not do), `mobile-dev-client`,
+  `mobile-eas-preview-fork`, `mobile-eas-preview-build`, `mobile-eas-production-build` and
+  `mobile-nitro-cd` (Blacksmith and credentials); `pr-vouch` + `.github/VOUCHED.td`,
+  `issue-vouch`, `pr-size`, `pr-limits`, `stale-needs-more-info` (upstream community triage). Also
+  `.github/scripts/{fork-archives,mirror-play-apk,mobile-ios-preview-record,mobile-preview-comment}.cjs`,
+  `apps/mobile-nitro/scripts/ios-release-identity.ts`, `scripts/smoke-cli-archive.ts`,
+  `scripts/generate-release-notes.ts` and `scripts/notify-discord-release.ts` (+ tests), which
+  only deleted workflows ran and which knip or
+  their own tests fail on here, and the `build-desktop-artifact.test.ts` case that reads
+  `desktop-macos-preview-publish.yml`. `knip.jsonc` lists `build-cli-archive.ts`,
+  `resolve-nightly-release.ts` and the web app's `verify-built-boot.ts` as entries for the same
+  reason. Fork notes in
+  `docs/operations/03_release.md`, `infra/relay/README.md`, `infra/status/README.md`,
   `packaging/aur/README.md` and `CONTRIBUTING.md` explain what no longer runs.
 - **Re-apply.** Re-derive from upstream's new workflow files and apply the rule; a new upstream
   workflow is opt-in. `desktop-artifacts.yml` can drift from upstream's desktop build without a
   conflict: diff it against `release-desktop.yml`'s build job and `scripts/build-desktop-artifact.ts`
-  flags every sync. `vp check` in `lint` turns an upstream format break red here too; repair in
+  flags every sync. `vpr check` in `lint` turns an upstream format break red here too; repair in
   place until upstream fixes it.
 
 ### 15. A logged-out Claude instance shows the directory it resolved
 
-- **Intent.** When a Claude instance is not logged in, say **where** Claude Code looked. A second
+- **Intent.** When a Claude instance is not logged in, show **where** Claude Code looked. A second
   instance is usually logged out because its home resolved somewhere other than where the user
-  logged in (PowerShell's unexpanded `~`, a relative path, an inherited `CLAUDE_CONFIG_DIR`), and
-  upstream's message does not name the directory.
+  logged in (PowerShell's unexpanded `~`, a relative path, an inherited `CLAUDE_CONFIG_DIR`).
+  Upstream's message now names the directory except for the default `~/.claude`; the settings row
+  shows the resolved path for every instance, and whether a credentials file sits there.
 - **Files:** `packages/contracts/src/server.ts` (optional `ServerProvider.configDirectory`),
   `packages/provider-core/src/server/snapshotProbe.ts`,
-  `apps/server/src/provider/providerStatusCache.ts`, `provider/Drivers/ClaudeHome.ts` (owns
-  `resolveClaudeConfigDirPath`, moved from `ClaudeSkills.ts`), `provider/Drivers/ClaudeSkills.ts`,
-  `provider/ClaudeProvider.ts`, `apps/web/src/components/settings/ProviderInstanceCard.tsx`, two
+  `apps/server/src/provider/providerStatusCache.ts`, `provider/Drivers/ClaudeHome.ts`
+  (`resolveClaudeConfigDirectory`), `provider/Drivers/ClaudeSkills.ts` (exports upstream's
+  `resolveClaudeConfigDirPath`),
+  `provider/ClaudeProvider.ts`, `apps/web/src/components/settings/ProviderInstanceDetail.tsx`, two
   tests in `provider/ProviderRegistry.test.ts`, `docs/user/providers-claude.md`
 - **How.** Additive on upstream's `claudeAuthStatus`: `configDirectory`
-  (`{ path, credentialsFound }`) is reported on every Claude outcome; the only edit in the
-  unauthenticated branch is the message, naming the path. The card shows a "Resolved config
-  directory" row. `resolveClaudeConfigDirPath` stays the one resolver for skills discovery and the
-  probe — move upstream's current body, never fork it.
-- **Drop-check:** `grep -c configDirectory packages/contracts/src/server.ts` on clean upstream, and
-  whether upstream's `claudeSignedOutMessage` (`ClaudeHome.ts`, today used only by
-  `ClaudeAdapterV2.ts`) reaches the status probe.
-
-### 18. The sidebar new thread button creates in the scoped project
-
-- **Intent.** With the sidebar filtered to one project, the new thread button should create there
-  instead of opening the project picker; its tooltip names the target. Otherwise behaviour is
-  upstream's.
-- **Files:** `apps/web/src/components/Sidebar.tsx`, `components/Sidebar.logic.ts` (+ test),
-  `components/sidebar/SidebarThreadHeader.tsx` (one optional `newThreadLabel` prop),
-  `docs/user/thread-sidebar.md`
-- **How.** `resolveNewThreadClickTarget` (pure, tested) returns `"scoped-project" |
-  "current-project" | "picker"`; a scope of **exactly one** project wins, else upstream's rule (the
-  boring sidebar always uses the current project; otherwise shift or a single project creates in
-  the current project, several open the picker). Upstream's scope is multi-select since #25284, so
-  two or more scoped projects fall back to that rule. The target resolves through
-  `buildSidebarProjectPickerEntries` (the picker's own builder) so grouped checkouts land on the
-  same member. The scoped tooltip drops the shortcut (`chat.new` is not scope-aware) and hides the
-  shift+click hint.
-- **Drop-check:** upstream's `handleNewThreadClick` in `Sidebar.tsx` consults
-  `scopedProjectGroups`.
+  (`{ path, credentialsFound }`) is reported on every Claude outcome, and **Launch settings** on the
+  provider's page shows a "Resolved config directory" row (a warning once auth has failed). The unauthenticated message is
+  upstream's (see 15 (message) in section 4). `resolveClaudeConfigDirPath` stays the one resolver
+  for skills discovery, settings env and the probe; it stays in `ClaudeSkills.ts` because
+  `ClaudeHome.ts` imports from there — never fork its body.
+- **Drop-check:** `grep -c configDirectory packages/contracts/src/server.ts` on clean upstream.
 
 ### 19. Usage reports each provider instance separately
 
@@ -192,8 +189,9 @@ Numbers are **durable identifiers** and are never reused. Gaps are in section 4 
 - **Files:** `packages/contracts/src/usage.ts`, `packages/shared/src/{usageMerge,usageFormat}.ts`
   (+ tests), `packages/provider-core/src/server/usage.ts`, `apps/server/src/usage/UsageService.ts`
   (+ test), `apps/server/src/provider/Drivers/AntigravityUsage.ts`,
-  `apps/web/src/components/usage/*` (+ tests), `apps/mobile/src/features/usage/*`,
-  `docs/user/usage.md`
+  `apps/web/src/components/usage/*`, `apps/mobile/src/features/usage/*`,
+  `apps/mobile-nitro/src/features/usage/{UsageScreen.tsx,usageChartData.test.ts}` (build fix
+  only: the maintainer chose to keep mobile-nitro's usage UI per provider), `docs/user/usage.md`
 - **How.** Additive and layered on upstream's merge: `UsageSource` gains optional `instanceId`,
   `displayName`, `accentColor` (buckets reach their instance through upstream's `sourcePath`); the
   server stamps them where upstream already walks instances. **Never bump
@@ -202,8 +200,11 @@ Numbers are **durable identifiers** and are never reused. Gaps are in section 4 
   grows (a build break). `mergeUsage` keeps `providers`/`byProvider` and adds `instances`,
   `byInstance` and per-instance model rows; series are keyed by instance id alone. Colors: a
   configured accent wins, else the brand color then the provider's shade ramp by a stable
-  `shadeIndex`. The model dialog stays per provider.
-- **Drop-check:** `grep -c instanceId packages/contracts/src/usage.ts` on clean upstream.
+  `shadeIndex`. Summary rows rank by the chosen metric (`rankSeriesByMetric`, which replaces
+  upstream's per-provider `rankProvidersByMetric` and `providersWithUsage`; the fork removes
+  those once they have no caller). The model dialog stays per provider.
+- **Drop-check:** `grep -c "instanceId: Schema.optional" packages/contracts/src/usage.ts` on clean
+  upstream (upstream's own `instanceId` sits on `UsageAccessRequest`, #43948).
 
 ### 20. No update checking, and a sidebar link to this fork with build provenance
 
@@ -230,7 +231,8 @@ Numbers are **durable identifiers** and are never reused. Gaps are in section 4 
   `docs/user/composer.md`
 - **How.** Web-only, reads upstream's `ServerProvider.usageLimits` for the instance the picker rail
   has selected. Stored as used, rendered as "N% left"; aged against `Date.now()` once per open
-  (never a ticking clock); an `unavailable` snapshot renders nothing; reset countdowns use
+  (never a ticking clock; upstream prepares the picker while closed, so the section mounts only when
+  `preparing` is off); an `unavailable` snapshot renders nothing; reset countdowns use
   upstream's `formatResetsIn`.
 - **Drop-check:** `grep -c usageLimits apps/web/src/components/chat/ModelPickerContent.tsx` on
   clean upstream.
@@ -241,10 +243,12 @@ Numbers are **durable identifiers** and are never reused. Gaps are in section 4 
   permission prompt for the pushes it needs.
 - **Files:** `.claude/settings.json` (fork-only; upstream has none). On conflict, merge upstream's
   keys and keep the fork's `allow` rules.
-- **Note.** The `--force-with-lease=main:*` rule does not get past the cloud auto-mode classifier,
-  which refuses force-pushes to `main` as destructive regardless of allow rules; entry 24 replaces
-  it. Agents may not edit this file themselves (refused as self-modification), so pruning the
-  stale rule is a maintainer edit.
+- **Note.** The `--force-with-lease=main:*` rule did not get past the cloud auto-mode classifier,
+  which refuses force-pushes to `main` as destructive regardless of allow rules; entry 24 replaced
+  it, and the maintainer pruned both rules (`1a0bf610c3`), so `allow` is empty and the entry is
+  currently a no-op. That edit left whitespace `vp fmt --check` rejects, which turns `ci.yml`'s
+  `lint` job red. Agents may not edit this file themselves (refused as self-modification), so the
+  fix (format it, or delete the entry) is a maintainer edit.
 
 ### 24. A workflow that moves branches for agents
 
@@ -271,6 +275,7 @@ Implemented upstream; **do not re-introduce**.
 | #            | Fork change                              | Superseded by                                                                                   |
 | ------------ | ---------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | 1            | Windows build without shell mode         | `edb1240` — every spawn in `build-desktop-artifact.ts` goes through `resolveSpawnCommand`       |
+| 2            | GitHub Copilot CLI provider              | `b76bd8b5cb` (#64534) — built-in provider through the Copilot SDK (`packages/provider-copilot`) |
 | 4            | Terminal Ctrl-chord forwarding           | `acf761b2` (#4860) — libghostty-vt encodes every unclaimed key; the fork block would be harmful |
 | 5 (core)     | Thread-scoped changed files              | upstream's per-turn `AssistantChangedFilesSection` checkpoints                                  |
 | 7            | Shell-style composer recall              | `fd773172` (#9173) — up-arrow prompt recall                                                     |
@@ -281,8 +286,10 @@ Implemented upstream; **do not re-introduce**.
 | 14 (repair)  | `pnpm-workspace.yaml` placeholder fix    | `803f94e78` (#12544)                                                                            |
 | 15 (banner)  | Status banner prefers the server message | `06336460` (#9348) — `getProviderStatusMessage`                                                 |
 | 15 (auth)    | Logged-out Claude CLI is unauthenticated | `563645cf6e` (#15459) — `claudeAuthStatus`                                                      |
+| 15 (message) | Sign-in message names the directory      | `feb9c6b842` (#32951) — `claudeSignedOutMessage` names `CLAUDE_CONFIG_DIR` in the status probe  |
 | 16           | Usage scans every provider instance      | `2db675ae` (#11485) — per-instance homes in `UsageService.ts`                                   |
 | 17           | Configurable worktree branch prefix      | `de3439142` (#2829) — `branchNamingMode` / `branchNamePrefix` settings                          |
+| 18           | New thread creates in the scoped project | `46ee2fc7ff` (#35185) — `resolveScopedNewThreadProjectRef`                                      |
 | 18 (layout)  | Labelled new-thread button under scope   | `d1d15c67` (#11315) — scope folded into the search row                                          |
 | 19 (owner)   | Usage ownership resolved per instance    | `e5a46d6c5` (#10409) — ownership per `(provider, sourcePath)`                                   |
 | 21           | New project inside the scope menu        | `d1d15c67` (#11315)                                                                             |
@@ -294,9 +301,13 @@ Implemented upstream; **do not re-introduce**.
 Removed by choice; upstream has **not** implemented them. Do not re-introduce without an explicit
 decision.
 
-- **2 & 3 — GitHub Copilot CLI and Gemini CLI providers.** ~6,400 lines that broke on every
-  upstream driver-contract change. If wanted back, re-derive against `builtInDrivers.ts` and the
-  current `ClaudeDriver.ts`.
+- **3 — Gemini CLI provider.** Dropped together with 2 (~6,400 lines between them) because it broke
+  on every upstream driver-contract change. If wanted back, re-derive against `builtInDrivers.ts`
+  and a current provider package such as `packages/provider-copilot`.
+- **5 — Commit exactly the files a turn changed.** A **Commit** button on a turn's changed-files
+  card opened the commit dialog with only that turn's files checked. Upstream `1c6d41a9ba`
+  (#41317) removed the card it lived on; dropped by the maintainer on 2026-12-11 rather than
+  re-derived elsewhere. Its thread-scoped file list (5 (core)) stays superseded in section 4.
 - **11 — TODO list moved into this file.** Retired number.
 
 ---
