@@ -106,7 +106,8 @@ Numbers are **durable identifiers** and are never reused. Gaps are in section 4 
   GitHub-native actions. Everything else is deleted, not disabled.
 - **Fork-owned:** `desktop-artifacts.yml` (below) and `land.yml` (entry 24, the one workflow
   allowed a credential beyond `GITHUB_TOKEN`).
-- **Kept:** `ci.yml` with every runner on `ubuntu-24.04`, minus the Blacksmith-only
+- **Kept:** `ci.yml` with every runner on `ubuntu-24.04` and a 20-minute limit on `test` (upstream's 10
+  assumes 8 vCPUs), minus the Blacksmith-only
   `setup-apt-mirrors` step and mirror `sed` line (`build`, `test`), the two script-test steps for
   deleted release/preview workflows, and the `mobile_native_static_analysis` (macOS Blacksmith) and
   `release_smoke` (reads the deleted `release.yml`) jobs with their `check` needs. Upstream's
